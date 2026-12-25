@@ -478,7 +478,10 @@ class DormantEndpoint(_QuietRoute):
 class OddClientMix(Scenario):
     name = "odd_client_mix"
     title = "Unusual client"
-    description = "One client changes its whole behaviour, but stays below every single rule."
+    description = (
+        "One client changes its whole behaviour, but stays below every single rule. "
+        "In busy hours its usual requests can hide the change."
+    )
     minutes = 20
     live_minutes = 8
     expected_types = ("BEHAVIOURAL_OUTLIER",)
