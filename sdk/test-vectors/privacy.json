@@ -1,0 +1,379 @@
+{
+  "description": "Inputs and results that every SDK must reproduce. pseudonym = first 16 hex characters of HMAC-SHA256(salt, value).",
+  "derived_salt": [
+    {
+      "key": "agk_k3v9x2m7q4ab_Xy7pQ2mZ8vR4tN6wB1cD3fG5hJ7kL9sA0eU2iO4yT6r",
+      "salt": "3a598ca40b0bd49cf4b17d6d5d1b59c2bad92a12851e3e0e3c14bdb7ecc4ff6b"
+    }
+  ],
+  "pseudonym": [
+    {
+      "salt": "3a598ca40b0bd49cf4b17d6d5d1b59c2bad92a12851e3e0e3c14bdb7ecc4ff6b",
+      "value": "42",
+      "hash": "f95ee766085adbf9"
+    },
+    {
+      "salt": "3a598ca40b0bd49cf4b17d6d5d1b59c2bad92a12851e3e0e3c14bdb7ecc4ff6b",
+      "value": "user-17",
+      "hash": "64be6e1acf6309ea"
+    },
+    {
+      "salt": "3a598ca40b0bd49cf4b17d6d5d1b59c2bad92a12851e3e0e3c14bdb7ecc4ff6b",
+      "value": "9f1c2d3e-4b5a-4c6d-8e7f-0a1b2c3d4e5f",
+      "hash": "6baf7496edc4537a"
+    },
+    {
+      "salt": "3a598ca40b0bd49cf4b17d6d5d1b59c2bad92a12851e3e0e3c14bdb7ecc4ff6b",
+      "value": "person@example.com",
+      "hash": "6540082c53fe8459"
+    },
+    {
+      "salt": "3a598ca40b0bd49cf4b17d6d5d1b59c2bad92a12851e3e0e3c14bdb7ecc4ff6b",
+      "value": "0",
+      "hash": "d0d9c23b0986350a"
+    },
+    {
+      "salt": "3a598ca40b0bd49cf4b17d6d5d1b59c2bad92a12851e3e0e3c14bdb7ecc4ff6b",
+      "value": "J\u00fcrgen M\u00fcller",
+      "hash": "b29182b915aead03"
+    },
+    {
+      "salt": "3a598ca40b0bd49cf4b17d6d5d1b59c2bad92a12851e3e0e3c14bdb7ecc4ff6b",
+      "value": "\u65e5\u672c\u8a9e/\ud83d\ude00",
+      "hash": "1ad9a609436762b6"
+    },
+    {
+      "salt": "3a598ca40b0bd49cf4b17d6d5d1b59c2bad92a12851e3e0e3c14bdb7ecc4ff6b",
+      "value": " spaces and\ttabs ",
+      "hash": "f89f21fdb92c58be"
+    },
+    {
+      "salt": "3a598ca40b0bd49cf4b17d6d5d1b59c2bad92a12851e3e0e3c14bdb7ecc4ff6b",
+      "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "hash": "a6f3f90295d8ff58"
+    },
+    {
+      "salt": "3a598ca40b0bd49cf4b17d6d5d1b59c2bad92a12851e3e0e3c14bdb7ecc4ff6b",
+      "value": "\ud800lone",
+      "hash": "19f7cd05dfb2abba"
+    },
+    {
+      "salt": "a-private-salt",
+      "value": "42",
+      "hash": "2ab446270003a7b0"
+    },
+    {
+      "salt": "a-private-salt",
+      "value": "user-17",
+      "hash": "223305586c6eccfd"
+    },
+    {
+      "salt": "a-private-salt",
+      "value": "9f1c2d3e-4b5a-4c6d-8e7f-0a1b2c3d4e5f",
+      "hash": "24749810c6a919a3"
+    },
+    {
+      "salt": "a-private-salt",
+      "value": "person@example.com",
+      "hash": "64d4885d6100bcfb"
+    },
+    {
+      "salt": "a-private-salt",
+      "value": "0",
+      "hash": "c48d06a56edf2c2f"
+    },
+    {
+      "salt": "a-private-salt",
+      "value": "J\u00fcrgen M\u00fcller",
+      "hash": "1adfd08e9ff8f93a"
+    },
+    {
+      "salt": "a-private-salt",
+      "value": "\u65e5\u672c\u8a9e/\ud83d\ude00",
+      "hash": "13f5d514edc01d10"
+    },
+    {
+      "salt": "a-private-salt",
+      "value": " spaces and\ttabs ",
+      "hash": "2e06adb5d45a0354"
+    },
+    {
+      "salt": "a-private-salt",
+      "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "hash": "f9ff9d1ff913b6fc"
+    },
+    {
+      "salt": "a-private-salt",
+      "value": "\ud800lone",
+      "hash": "2190c3228489c11f"
+    },
+    {
+      "salt": "s\u00e4lt \ud83d\udd12",
+      "value": "42",
+      "hash": "3bbfc0cd9b2ec70b"
+    },
+    {
+      "salt": "s\u00e4lt \ud83d\udd12",
+      "value": "user-17",
+      "hash": "7db56dc584cc095a"
+    },
+    {
+      "salt": "s\u00e4lt \ud83d\udd12",
+      "value": "9f1c2d3e-4b5a-4c6d-8e7f-0a1b2c3d4e5f",
+      "hash": "a96b6b65256a09d1"
+    },
+    {
+      "salt": "s\u00e4lt \ud83d\udd12",
+      "value": "person@example.com",
+      "hash": "e4df48a715010930"
+    },
+    {
+      "salt": "s\u00e4lt \ud83d\udd12",
+      "value": "0",
+      "hash": "bb6b68c96cae58cb"
+    },
+    {
+      "salt": "s\u00e4lt \ud83d\udd12",
+      "value": "J\u00fcrgen M\u00fcller",
+      "hash": "e543d3b6988eb700"
+    },
+    {
+      "salt": "s\u00e4lt \ud83d\udd12",
+      "value": "\u65e5\u672c\u8a9e/\ud83d\ude00",
+      "hash": "2ea802e085574732"
+    },
+    {
+      "salt": "s\u00e4lt \ud83d\udd12",
+      "value": " spaces and\ttabs ",
+      "hash": "b0de1792ef5c6411"
+    },
+    {
+      "salt": "s\u00e4lt \ud83d\udd12",
+      "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "hash": "a6357f6834d2d7a8"
+    },
+    {
+      "salt": "s\u00e4lt \ud83d\udd12",
+      "value": "\ud800lone",
+      "hash": "691344a19f8e39c4"
+    }
+  ],
+  "client_identifier_without_hashing": [
+    {
+      "salt": "a-private-salt",
+      "value": "user-17",
+      "expected": "user-17"
+    },
+    {
+      "salt": "a-private-salt",
+      "value": "team:4@eu.west",
+      "expected": "team:4@eu.west"
+    },
+    {
+      "salt": "a-private-salt",
+      "value": "has space",
+      "expected": "a9959d635d592005"
+    },
+    {
+      "salt": "a-private-salt",
+      "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "expected": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+      "salt": "a-private-salt",
+      "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "expected": "32e50ce23ffbb33b"
+    },
+    {
+      "salt": "a-private-salt",
+      "value": "\u00fcser",
+      "expected": "15ecbb450fb7cc0a"
+    }
+  ],
+  "ip": [
+    {
+      "input": "203.0.113.77",
+      "full": "203.0.113.77",
+      "truncated": "203.0.113.0"
+    },
+    {
+      "input": "203.0.113.77:5123",
+      "full": "203.0.113.77",
+      "truncated": "203.0.113.0"
+    },
+    {
+      "input": " 198.51.100.9 ",
+      "full": "198.51.100.9",
+      "truncated": "198.51.100.0"
+    },
+    {
+      "input": "::ffff:203.0.113.77",
+      "full": "203.0.113.77",
+      "truncated": "203.0.113.0"
+    },
+    {
+      "input": "::ffff:cb00:714d",
+      "full": "203.0.113.77",
+      "truncated": "203.0.113.0"
+    },
+    {
+      "input": "2001:0DB8:0001:0002:0000:0000:0000:0003",
+      "full": "2001:db8:1:2::3",
+      "truncated": "2001:db8:1::"
+    },
+    {
+      "input": "[2001:db8:1:2::3]:443",
+      "full": "2001:db8:1:2::3",
+      "truncated": "2001:db8:1::"
+    },
+    {
+      "input": "fe80::1%eth0",
+      "full": "fe80::1",
+      "truncated": "fe80::"
+    },
+    {
+      "input": "::1",
+      "full": "::1",
+      "truncated": "::"
+    },
+    {
+      "input": "::",
+      "full": "::",
+      "truncated": "::"
+    },
+    {
+      "input": "1:0:0:2:0:0:0:3",
+      "full": "1:0:0:2::3",
+      "truncated": "1::"
+    },
+    {
+      "input": "2001:db8:0:1:1:1:1:1",
+      "full": "2001:db8:0:1:1:1:1:1",
+      "truncated": "2001:db8::"
+    },
+    {
+      "input": "testclient",
+      "full": null,
+      "truncated": null
+    },
+    {
+      "input": "",
+      "full": null,
+      "truncated": null
+    },
+    {
+      "input": "999.1.1.1",
+      "full": null,
+      "truncated": null
+    },
+    {
+      "input": "unknown",
+      "full": null,
+      "truncated": null
+    },
+    {
+      "input": "1.2.3",
+      "full": null,
+      "truncated": null
+    },
+    {
+      "input": "1:2:3",
+      "full": null,
+      "truncated": null
+    }
+  ],
+  "sequence": [
+    [
+      {
+        "actor": "a",
+        "route": "/x/{id}",
+        "value": "100",
+        "expected": null
+      },
+      {
+        "actor": "a",
+        "route": "/x/{id}",
+        "value": "101",
+        "expected": true
+      },
+      {
+        "actor": "a",
+        "route": "/x/{id}",
+        "value": "91",
+        "expected": true
+      },
+      {
+        "actor": "a",
+        "route": "/x/{id}",
+        "value": "102",
+        "expected": false
+      },
+      {
+        "actor": "a",
+        "route": "/x/{id}",
+        "value": "102",
+        "expected": false
+      },
+      {
+        "actor": "b",
+        "route": "/x/{id}",
+        "value": "103",
+        "expected": null
+      },
+      {
+        "actor": "a",
+        "route": "/y/{id}",
+        "value": "103",
+        "expected": null
+      },
+      {
+        "actor": "a",
+        "route": "/x/{id}",
+        "value": "abc",
+        "expected": null
+      },
+      {
+        "actor": "a",
+        "route": "/x/{id}",
+        "value": "103",
+        "expected": true
+      },
+      {
+        "actor": "a",
+        "route": "/x/{id}",
+        "value": "-1",
+        "expected": false
+      },
+      {
+        "actor": "a",
+        "route": "/x/{id}",
+        "value": "9007199254740993",
+        "expected": false
+      },
+      {
+        "actor": "a",
+        "route": "/x/{id}",
+        "value": "9007199254740994",
+        "expected": true
+      },
+      {
+        "actor": null,
+        "route": "/x/{id}",
+        "value": "5",
+        "expected": null
+      },
+      {
+        "actor": "a",
+        "route": "/x/{id}",
+        "value": null,
+        "expected": null
+      },
+      {
+        "actor": "a",
+        "route": "/x/{id}",
+        "value": "1.5",
+        "expected": null
+      }
+    ]
+  ]
+}
