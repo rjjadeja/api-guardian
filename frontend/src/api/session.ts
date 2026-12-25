@@ -87,6 +87,9 @@ function refresh(): Promise<string> {
   return refreshing;
 }
 
+/** An answer can get lost on the way. The limit leaves time for a sleeping server to start. */
+export const ANSWER_LIMIT_MS = 90_000;
+
 async function requestRefresh(): Promise<string> {
   const token = session.refreshToken();
   if (!token) {
@@ -99,6 +102,7 @@ async function requestRefresh(): Promise<string> {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ refresh_token: token }),
+      signal: AbortSignal.timeout(ANSWER_LIMIT_MS),
     });
   } catch {
     throw networkError();
