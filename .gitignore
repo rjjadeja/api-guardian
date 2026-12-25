@@ -1,0 +1,24 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Build output
+node_modules/
+dist/
+target/
+coverage/
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+playwright-report/
+test-results/
+*.log
+
+# Editors
+.idea/
+.vscode/
+.DS_Store
