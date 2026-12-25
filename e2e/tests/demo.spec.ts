@@ -41,6 +41,7 @@ test('an outage becomes an incident with a timeline and a report', async ({ page
   const incident = page.getByRole('link', { name: 'Open the incident' });
   await expect(incident).toBeVisible({ timeout: 420_000 });
   await incident.click();
+  await expect(page.getByRole('heading', { level: 1 })).not.toContainText('deletions');
   await expect(page.getByText('Timeline')).toBeVisible();
   const report = page.getByRole('region', { name: 'Investigation report' });
   const write = page.getByRole('button', { name: 'Write the report' });
@@ -54,6 +55,6 @@ test('the demo shows endpoints and recommended limits', async ({ page }) => {
   await page.getByRole('link', { name: 'Endpoints' }).click();
   await expect(page.getByRole('row').nth(3)).toBeVisible();
   await page.getByRole('link', { name: 'Rate limits' }).click();
-  await expect(page.getByText('No recommendation yet')).toBeHidden();
-  await expect(page.getByRole('row').nth(1)).toBeVisible();
+  const limits = page.getByRole('region', { name: 'Recommended limits' });
+  await expect(limits.getByRole('listitem').first()).toContainText('per min');
 });

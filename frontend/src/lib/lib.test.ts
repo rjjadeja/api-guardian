@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Scenario } from '../api/types';
-import { matchLabel } from '../features/simulator/SimulatorPage';
+import { incidentOfRun, matchLabel } from '../features/simulator/SimulatorPage';
 import { buildRun, createWorld } from '../mocks/world';
 import { formatExpected, formatMs, formatNumber, formatRatio, formatValue } from './format';
 import { metricLabel } from './labels';
@@ -61,5 +61,13 @@ describe('matching a scenario label', () => {
     expect(matchLabel(expected, detections)?.type).toBe('DESTRUCTIVE_BURST');
     expect(matchLabel({ ...expected, subject: 'someone else' }, detections)).toBeUndefined();
     expect(matchLabel({ ...expected, variant: '' }, detections)).toBeUndefined();
+  });
+  it('links the incident of this run and not one of an earlier run', () => {
+    const run = (name: Scenario['name']) => buildRun(1, name, 'RUNNING', '', '');
+    const deletion = matchLabel(label('bulk_deletion'), detections);
+    if (!deletion) throw new Error('missing detection');
+    const left = [{ ...deletion, incident_id: 'earlier' }];
+    expect(incidentOfRun(run('bulk_deletion'), left)).toBe('earlier');
+    expect(incidentOfRun(run('slow_dependency_outage'), left)).toBeUndefined();
   });
 });
