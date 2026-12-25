@@ -19,7 +19,7 @@ from app.auth.router import router as auth_router
 from app.context import AppContext
 from app.core.logging import configure_logging
 from app.core.middleware import RequestContextMiddleware
-from app.core.problems import register_problem_handlers
+from app.core.problems import UnexpectedErrorMiddleware, register_problem_handlers
 from app.core.settings import Settings, get_settings
 from app.demo.router import router as demo_router
 from app.detection.router import router as detection_router
@@ -102,6 +102,7 @@ def create_app(
         openapi_url="/api/v1/openapi.json",
         redoc_url=None,
     )
+    app.add_middleware(UnexpectedErrorMiddleware)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,

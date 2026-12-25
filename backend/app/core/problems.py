@@ -12,6 +12,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.exc import DBAPIError, InterfaceError, OperationalError
 from sqlalchemy.exc import TimeoutError as PoolTimeoutError
 from starlette.exceptions import HTTPException
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 logger = logging.getLogger(__name__)
 
@@ -147,9 +148,28 @@ def register_problem_handlers(app: FastAPI) -> None:
             )
         return unexpected(request, error)
 
-    @app.exception_handler(Exception)
-    async def handle_unexpected(request: Request, error: Exception) -> JSONResponse:
-        return unexpected(request, error)
+
+class UnexpectedErrorMiddleware:
+    """Answers errors that nobody handled. A handler of the framework would do so outside of the CORS
+    layer, and browsers would report a network failure instead of the error."""
+
+    def __init__(self, app: ASGIApp) -> None:
+        self._app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        started = False
+
+        async def observed(message: Message) -> None:
+            nonlocal started
+            started = started or message["type"] == "http.response.start"
+            await send(message)
+
+        try:
+            await self._app(scope, receive, observed)
+        except Exception as error:
+            if scope["type"] != "http" or started:
+                raise
+            await unexpected(Request(scope), error)(scope, receive, send)
 
 
 def unexpected(request: Request, error: Exception) -> JSONResponse:
