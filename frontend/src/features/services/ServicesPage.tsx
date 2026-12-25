@@ -14,8 +14,10 @@ import { SelectField, TextField } from '../../ui/Field';
 import { Pagination } from '../../ui/Pagination';
 import { EmptyState, ErrorNotice, QueryView } from '../../ui/States';
 import { useCan } from '../auth/useSession';
+import { ActiveIncidentPreview } from '../incidents/ActiveIncidentPreview';
 import { PageHeader } from '../layout/PageHeader';
 import { HealthTag } from './HealthScore';
+import { TrafficSparkline } from './TrafficSparkline';
 
 export function ServicesPage() {
   const params = useQueryParams();
@@ -41,6 +43,7 @@ export function ServicesPage() {
         description="Health of the last five complete minutes"
         actions={create}
       />
+      <ActiveIncidentPreview />
       <section className="panel" aria-label="Services">
         <QueryView query={services}>
           {(page) =>
@@ -61,6 +64,7 @@ export function ServicesPage() {
                         <th>Health</th>
                         <th className="right">Score</th>
                         <th className="right">Requests per min</th>
+                        <th>Last hour</th>
                         <th className="right">Server errors</th>
                         <th className="right">p95 latency</th>
                         <th>Needs attention</th>
@@ -115,6 +119,7 @@ function ServiceRow({ service }: { service: Service }) {
       </td>
       <td className="right score-cell">{health.score ?? NONE}</td>
       <td className="right">{waiting ? NONE : formatNumber(health.requests_per_minute)}</td>
+      <td>{waiting ? NONE : <TrafficSparkline service={service} />}</td>
       <td className="right">{formatRatio(health.error_ratio)}</td>
       <td className="right">{formatMs(health.p95_ms)}</td>
       <td>

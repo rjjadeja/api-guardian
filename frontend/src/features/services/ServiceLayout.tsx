@@ -10,10 +10,10 @@ import { HealthTag } from './HealthScore';
 
 const TABS = [
   { to: '', label: 'Health' },
-  { to: 'endpoints', label: 'Endpoints' },
-  { to: 'recommendations', label: 'Rate limits' },
-  { to: 'setup', label: 'Setup' },
-  { to: 'settings', label: 'Detectors' },
+  { to: '/endpoints', label: 'Endpoints' },
+  { to: '/recommendations', label: 'Rate limits' },
+  { to: '/setup', label: 'Setup' },
+  { to: '/settings', label: 'Detectors' },
 ];
 
 /** Header, tabs and live updates shared by all screens of one service. */
@@ -50,7 +50,7 @@ export function ServiceLayout() {
               </div>
               <nav className="tabs" aria-label="Service">
                 {TABS.map((tab) => (
-                  <NavLink key={tab.to} to={`/services/${data.id}/${tab.to}`} end>
+                  <NavLink key={tab.to} to={`/services/${data.id}${tab.to}`} end>
                     {tab.label}
                   </NavLink>
                 ))}

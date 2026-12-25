@@ -133,6 +133,27 @@
   gap: 16px;
   align-items: start;
 }
+.spread-preview {
+  border-top: 3px solid var(--critical);
+}
+.spread-preview__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  justify-content: space-between;
+}
+.sparkline {
+  display: block;
+  width: 130px;
+  height: 30px;
+}
+.sparkline path {
+  fill: none;
+  stroke: var(--series-traffic);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
 .callout {
   display: grid;
   gap: 8px;
@@ -429,6 +450,9 @@
   font-weight: 500;
   line-height: 20px;
   white-space: nowrap;
+}
+.bar__label--after {
+  left: calc(var(--delay) + 9px);
 }
 .bar__label--end {
   right: calc(100% + 6px);
@@ -821,6 +845,9 @@
   }
   .cascade__lane {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .bar__label--before {
+    left: calc(var(--delay) + 9px);
   }
   .cascade__label {
     display: flex;
