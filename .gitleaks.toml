@@ -6,5 +6,6 @@ description = "Made up values in tests and samples, listed one by one"
 regexes = [
   '''^agk_k3v9x2m7q4ab_Xy7pQ2mZ8vR4tN6wB1cD3fG5hJ7kL9sA0eU2iO4yT6r$''',
   '''^agk_k3v9x2m7q4ab_SECRETKEYSECRETKEYSECRETKEYSECRETKEYSECRETKEY$''',
+  '''^agk_k3v9x2m7q4ab_test$''',
   '''^demo-token-anna$''',
 ]
