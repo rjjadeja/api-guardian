@@ -1,0 +1,46 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "api-guardian"
+version = "1.0.0"
+description = "ASGI middleware that reports request metadata to API Guardian"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+dependencies = []
+classifiers = [
+  "Framework :: FastAPI",
+  "Programming Language :: Python :: 3",
+  "Typing :: Typed",
+]
+
+[project.optional-dependencies]
+dev = [
+  "build",
+  "fastapi",
+  "httpx",
+  "mypy",
+  "pytest",
+  "ruff",
+  "uvicorn",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/apiguardian"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
+
+[tool.mypy]
+python_version = "3.10"
+strict = true
+files = ["src", "examples", "tests"]
