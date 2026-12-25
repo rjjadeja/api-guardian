@@ -18,6 +18,12 @@ from ..stub_model import StubModel, gemini, stub_model
 from .conftest import Account, Api, Rows, Service, make_settings, running_api
 from .helpers import auth_burst, evaluate
 
+LIMIT = {
+    "subject_kind": "ENDPOINT", "confidence": "HIGH", "limit_per_minute": 70, "burst": 18,
+    "p50_per_minute": 11.0, "p995_per_minute": 42.0, "max_per_minute": 95.0, "headroom": 1.5,
+    "client_minutes": 6000, "distinct_clients": 9, "days_covered": 14, "affected_client_minutes": 3,
+}  # fmt: skip
+
 
 def good(body: dict[str, Any]) -> tuple[int, Any]:
     """A usable report that names the client by its alias."""
@@ -165,14 +171,11 @@ async def test_report_becomes_outdated(api: Api, owner: Account, service: Servic
 
 
 async def test_explanations_of_limits(ctx: AppContext, owner: Account) -> None:
-    item = {
-        "subject_kind": "ENDPOINT", "confidence": "HIGH", "limit_per_minute": 70, "burst": 18,
-        "p50_per_minute": 11.0, "p995_per_minute": 42.0, "max_per_minute": 95.0, "headroom": 1.5,
-        "client_minutes": 6000, "distinct_clients": 9, "days_covered": 14, "affected_client_minutes": 3,
-    }  # fmt: skip
+    item = LIMIT
     texts = {
         "R0": "A limit of 70 a minute leaves room above the usual 42.",
         "R1": "It would block 80 percent.",
+        "R2": "The limit_per_minute is 70.",
     }
 
     def answer(_: dict[str, Any]) -> tuple[int, Any]:
@@ -181,7 +184,22 @@ async def test_explanations_of_limits(ctx: AppContext, owner: Account) -> None:
 
     with stub_model(answer) as stub:
         client = ModelClient(ctx, GeminiProvider("k", None, stub.url))
-        assert await explanations(client, owner.tenant_id, [item, item]) == {0: texts["R0"]}
+        assert await explanations(client, owner.tenant_id, [item, item, item]) == {0: texts["R0"]}
         texts["R0"] = texts["R1"]
         assert await explanations(client, owner.tenant_id, [{**item, "burst": 19}]) == {}
     assert await explanations(ModelClient(ctx, None), owner.tenant_id, [item]) == {}
+
+
+async def test_many_limits_are_explained_in_several_calls(ctx: AppContext, owner: Account) -> None:
+    def answer(body: dict[str, Any]) -> tuple[int, Any]:
+        data = json.loads(body["input"].split("\n", 1)[1])
+        items = [{"id": item["id"], "explanation": "Room above the usual 42."} for item in data]
+        # The second answer was cut off.
+        text = json.dumps({"items": items})
+        return 200, gemini(text[:40] if data[0]["id"] == "R10" else text)
+
+    with stub_model(answer) as stub:
+        client = ModelClient(ctx, GeminiProvider("k", None, stub.url))
+        texts = await explanations(client, owner.tenant_id, [LIMIT] * 23)
+    assert sorted(texts) == [*range(10), 20, 21, 22]
+    assert len(stub.requests) == 4

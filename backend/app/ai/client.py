@@ -14,7 +14,7 @@ from app.ai.provider import FailureReason, Provider, ProviderError, ProviderResu
 from app.context import AppContext
 from app.core.security import sha256
 
-TIMEOUT_SECONDS = 8.0
+TIMEOUT_SECONDS = 12.0
 ATTEMPTS = 2
 
 

@@ -14,7 +14,7 @@ from app.ai.gemini import GeminiProvider
 from app.ai.groq import GroqProvider
 from app.ai.ollama import OllamaProvider
 from app.ai.provider import Provider, ProviderError, create_provider
-from app.ai.report import model_schema
+from app.ai.report import LIMITS, model_schema
 from app.ai.schemas import ReportContent, ReportEvidence
 from app.ai.templates import template_report
 from app.ai.verify import check_report, report_texts
@@ -172,9 +172,10 @@ class TestChecks:
         self.reject({**self.report(), "summary": "This was an attack."}, "wording")
 
 
-def test_schema_for_the_model_has_no_references() -> None:
+def test_schema_for_the_model_has_no_references_and_limits() -> None:
     schema = model_schema()
     assert "$ref" not in str(schema)
+    assert not any(f"'{limit}'" in str(schema) for limit in LIMITS)
     assert set(schema["properties"]) == set(ReportContent.model_fields)
 
 
