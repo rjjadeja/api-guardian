@@ -6,9 +6,9 @@ API Guardian watches the traffic of your API and flags what looks wrong for revi
 
 **Live:** [api-guardian-pr0g.onrender.com](https://api-guardian-pr0g.onrender.com) · **API docs:** [openapi.yaml](docs/api/openapi.yaml)
 
-**Demo login:** press "Open the demo" on the sign in page, or use `demo@example.com` with the password `demo-api-guardian`. Then open the simulator and run a scenario.
+**Demo login:** press "Open the demo" on the sign in page, or use `demo@example.com` with the password `demo-api-guardian`. Then open the simulator and run a scenario. The service "Track Relay API" shows real traffic of [another project](https://github.com/rjjadeja/track-relay) that uses the Node.js SDK.
 
-> The API runs on a free plan and sleeps when nobody uses it. The first visit can take a minute or two, and the page tells you while the server wakes up. All traffic in the demo is simulated.
+> The API runs on a free plan and sleeps when nobody uses it. The first visit can take a minute or two, and the page tells you while the server wakes up. All other traffic in the demo is simulated.
 
 ![Health of a service with traffic, errors and latency](docs/screenshots/health.png)
 

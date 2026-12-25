@@ -50,12 +50,14 @@ Playwright drives the containers of `docker compose`:
 
 ## On the live site
 
-Checked on 25 December 2026 after the first deploy:
+Checked on 25 December 2026:
 
 | Scenario | Result |
 |---|---|
 | Bulk deletion | Flagged as critical 92 seconds after it began, with an incident. Marking it as a false positive closed the incident and raised the threshold from 10 to 12.5 |
-| Slow dependency and outage | Four slow endpoints joined one incident. It named `POST /payments` as the first, which is where the scenario begins, and the report cited its evidence |
+| Slow dependency and outage | All eight expected findings were flagged and joined one incident. It named the endpoint where the scenario begins. The language model wrote the report, and the checks accepted it |
+| Real traffic of [Track Relay](https://github.com/rjjadeja/track-relay) through the Node.js SDK | Arrived within seconds as a second service of the demo |
+| 30 wrong logins at once, each with a different made up client address | At most 10 were answered, the rest refused |
 
 ## Known gaps
 
