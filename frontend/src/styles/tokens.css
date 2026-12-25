@@ -1,0 +1,91 @@
+:root {
+  color-scheme: light;
+  --font: 'IBM Plex Sans', system-ui, sans-serif;
+  --mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+  --page: #f3f5f7;
+  --surface: #ffffff;
+  --sunken: #f7f9fa;
+  --ink: #131a22;
+  --ink-2: #4f5b68;
+  --ink-3: #687482;
+  --line: #dfe4e9;
+  --line-strong: #bfc8d1;
+  --accent: #1b5fb4;
+  --accent-wash: #e8f0fa;
+  --button: #17202a;
+  --button-ink: #ffffff;
+  --focus: #257de0;
+
+  --rail: #10161d;
+  --rail-ink: #e9eef3;
+  --rail-ink-2: #9aa7b4;
+  --rail-line: #26303a;
+  --rail-active: #1d2731;
+
+  --low: #6b7f93;
+  --low-wash: #eef2f5;
+  --medium: #c98500;
+  --medium-wash: #fdf4df;
+  --high: #d9601f;
+  --high-wash: #fdeee5;
+  --critical: #cf2e30;
+  --critical-wash: #fcebeb;
+  --good: #14843b;
+  --good-wash: #e7f5ec;
+
+  --series-traffic: #257de0;
+  --series-4xx: #6a4ce2;
+  --series-5xx: #ec4647;
+  --series-p50: #84b9f3;
+  --series-p95: #257de0;
+  --series-p99: #0e3d7e;
+  --usual: #d3dae1;
+  --grid: #e8ecef;
+  --axis: #c2cad1;
+
+  --radius: 6px;
+  --shadow: 0 12px 40px rgb(16 22 29 / 0.18);
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --page: #0b0f14;
+  --surface: #131920;
+  --sunken: #0f141a;
+  --ink: #e8edf2;
+  --ink-2: #a9b4c0;
+  --ink-3: #8a96a3;
+  --line: #242d37;
+  --line-strong: #3a4653;
+  --accent: #7ab4f5;
+  --accent-wash: #16263a;
+  --button: #e8edf2;
+  --button-ink: #10161d;
+  --focus: #6aabf1;
+
+  --rail: #0b0f14;
+  --rail-line: #242d37;
+
+  --low: #8fa2b5;
+  --low-wash: #1b232c;
+  --medium: #f0ab1f;
+  --medium-wash: #2c2413;
+  --high: #f0803f;
+  --high-wash: #2f1f16;
+  --critical: #f0595a;
+  --critical-wash: #331a1c;
+  --good: #3cc46a;
+  --good-wash: #13291c;
+
+  --series-traffic: #338ced;
+  --series-4xx: #9887ef;
+  --series-5xx: #eb6263;
+  --series-p50: #9dc8f7;
+  --series-p95: #519ced;
+  --series-p99: #1b64be;
+  --usual: #35414d;
+  --grid: #1f2730;
+  --axis: #3a4653;
+  --shadow: 0 12px 40px rgb(0 0 0 / 0.5);
+}
