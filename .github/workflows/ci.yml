@@ -58,6 +58,8 @@ jobs:
       - run: ruff check . && ruff format --check .
       - run: mypy
       - run: pytest --cov
+      - run: pytest
+        working-directory: simulator
 
   sdk-python:
     name: Python SDK
