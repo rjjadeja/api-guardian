@@ -1,0 +1,108 @@
+# Local setup with every component in its own container. Copy .env.example to .env first.
+name: api-guardian
+
+x-backend: &backend
+  build: .
+  image: api-guardian-backend
+  restart: unless-stopped
+  environment: &environment
+    DATABASE_URL: postgresql+asyncpg://guardian:${POSTGRES_PASSWORD:?copy .env.example to .env}@postgres:5432/guardian
+    REDIS_URL: redis://redis:6379/0
+    JWT_SECRET: ${JWT_SECRET:?see .env.example}
+    APP_ENCRYPTION_KEY: ${APP_ENCRYPTION_KEY:?see .env.example}
+    CORS_ALLOWED_ORIGINS: http://localhost:5183
+    DEMO_MODE: "true"
+    DEMO_EMAIL: ${DEMO_EMAIL:-demo@example.com}
+    DEMO_PASSWORD: ${DEMO_PASSWORD:?see .env.example}
+    SIMULATOR_INGEST_KEY: ${SIMULATOR_INGEST_KEY:?see .env.example}
+    LLM_PROVIDER: ${LLM_PROVIDER:-gemini}
+    LLM_API_KEY: ${LLM_API_KEY:-}
+    LLM_MODEL: ${LLM_MODEL:-}
+    OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-}
+    LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  depends_on: &depends_on
+    redis: { condition: service_healthy }
+    setup: { condition: service_completed_successfully }
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: guardian
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?copy .env.example to .env}
+      POSTGRES_DB: guardian
+    ports: ["127.0.0.1:5443:5432"]
+    volumes: ["postgres-data:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U guardian"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    mem_limit: 384m
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--maxmemory", "64mb", "--maxmemory-policy", "noeviction", "--save", ""]
+    ports: ["127.0.0.1:6383:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    mem_limit: 96m
+
+  # Migrations and the demo workspace, once per start.
+  setup:
+    <<: *backend
+    command: ["sh", "-c", "alembic upgrade head && python -m app.demo.seed"]
+    restart: "no"
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    healthcheck: { disable: true }
+    mem_limit: 512m
+
+  api:
+    <<: *backend
+    command: ["uvicorn", "app.main:create_app", "--factory", "--host", "0.0.0.0", "--port", "8083", "--no-access-log"]
+    ports: ["127.0.0.1:8083:8083"]
+    mem_limit: 256m
+
+  worker:
+    <<: *backend
+    command: ["celery", "-A", "app.jobs.tasks", "worker", "--concurrency", "1", "--queues", "ingest,default"]
+    healthcheck: { disable: true }
+    mem_limit: 512m
+
+  scheduler:
+    <<: *backend
+    command: ["celery", "-A", "app.jobs.tasks", "beat"]
+    healthcheck: { disable: true }
+    mem_limit: 256m
+
+  # Sends the traffic of the second demo service over HTTP, as a monitored API would.
+  simulator:
+    image: api-guardian-backend
+    command: ["apiguardian-sim", "live"]
+    restart: unless-stopped
+    environment:
+      API_GUARDIAN_URL: http://api:8083
+      API_GUARDIAN_KEY: ${SIMULATOR_INGEST_KEY:?see .env.example}
+    depends_on:
+      api: { condition: service_healthy }
+    healthcheck: { disable: true }
+    mem_limit: 128m
+
+  web:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: http://localhost:8083
+        VITE_DEMO_EMAIL: ${DEMO_EMAIL:-demo@example.com}
+        VITE_DEMO_PASSWORD: ${DEMO_PASSWORD:?see .env.example}
+    ports: ["127.0.0.1:5183:8080"]
+    restart: unless-stopped
+    mem_limit: 64m
+
+volumes:
+  postgres-data:
