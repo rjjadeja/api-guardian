@@ -25,7 +25,7 @@ test('a new workspace creates a service and receives its first event', async ({
   await form.getByRole('button', { name: 'Create key' }).click();
   await expect(page.getByText('Copy the key now')).toBeVisible();
   await expect(page.getByText('Waiting for the first event')).toBeAttached();
-  const key = (await page.getByText(/^agk_/).first().innerText()).trim();
+  const key = (await page.getByText(/^agk_[a-z0-9]{12}_[\w-]{43}$/).first().innerText()).trim();
 
   const ingest = `${process.env.API_URL ?? 'http://localhost:8083'}/api/v1/ingest`;
   const send = (authorization: string) =>

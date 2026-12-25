@@ -5,7 +5,7 @@ from __future__ import annotations
 import time
 from dataclasses import dataclass
 
-from redis.asyncio import Redis
+from redis.asyncio import BlockingConnectionPool, Redis
 from redis.exceptions import RedisError
 
 QUEUE_KEY = "ingest"
@@ -17,14 +17,17 @@ REDIS_ERRORS = (RedisError, OSError, TimeoutError)
 
 
 def create_redis(url: str, socket_timeout: float = 2.0) -> Redis:
-    return Redis.from_url(
+    # A burst waits for a free connection. An error would send part of it to the fallback of the counter.
+    pool = BlockingConnectionPool.from_url(
         url,
         decode_responses=True,
         socket_timeout=socket_timeout,
         socket_connect_timeout=2.0,
         max_connections=10,
+        timeout=5,
         health_check_interval=30,
     )
+    return Redis.from_pool(pool)
 
 
 def stream_key(service_id: str) -> str:
