@@ -1,0 +1,1880 @@
+openapi: 3.1.0
+info:
+  title: API Guardian
+  version: 1.0.0
+  summary: API health, anomaly detection and incident reports from request metadata
+  description: |
+    All times are RFC 3339 in UTC. List endpoints are paginated with `page` and `page_size`
+    (default 20, maximum 100). Errors use `application/problem+json` (RFC 7807).
+    Objects that belong to another tenant are reported as 404.
+    Every response carries `X-Request-ID`.
+  license: { name: MIT, identifier: MIT }
+servers:
+  - url: /api/v1
+    description: Relative to the API host. Local default is http://localhost:8083/api/v1
+security:
+  - bearerAuth: []
+tags:
+  - { name: auth, description: 'Sign up, sign in and token rotation' }
+  - { name: tenant, description: Workspace and users }
+  - { name: services, description: Monitored services and ingestion keys }
+  - { name: ingestion, description: Endpoint used by the SDKs }
+  - { name: metrics, description: 'Health, time series and the live stream' }
+  - { name: endpoints, description: Endpoint inventory }
+  - { name: detections, description: 'Detections, triage and thresholds' }
+  - { name: incidents, description: Incidents and reports }
+  - { name: recommendations, description: Rate limit recommendations }
+  - { name: simulator, description: Scenarios on the demo tenant }
+  - { name: system, description: Service health }
+
+paths:
+  /health:
+    servers:
+      - url: /
+        description: The health endpoint is outside the versioned base path
+    get:
+      tags: [system]
+      operationId: getHealth
+      summary: Service health
+      security: []
+      responses:
+        '200':
+          description: The database is reachable. `degraded` means Redis or the worker is behind.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SystemHealth' }
+        '503':
+          description: The database is not reachable
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SystemHealth' }
+
+  /auth/signup:
+    post:
+      tags: [auth]
+      operationId: signup
+      summary: Create a tenant and its first administrator
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SignupRequest' }
+      responses:
+        '201':
+          description: Tenant created and signed in
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthSession' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        default: { $ref: '#/components/responses/UnexpectedError' }
+  /auth/login:
+    post:
+      tags: [auth]
+      operationId: login
+      summary: Sign in
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginRequest' }
+      responses:
+        '200':
+          description: Signed in
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthSession' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        default: { $ref: '#/components/responses/UnexpectedError' }
+  /auth/refresh:
+    post:
+      tags: [auth]
+      operationId: refreshSession
+      summary: Rotate the refresh token and get a new access token
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RefreshRequest' }
+      responses:
+        '200':
+          description: New token pair
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthSession' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        default: { $ref: '#/components/responses/UnexpectedError' }
+  /auth/logout:
+    post:
+      tags: [auth]
+      operationId: logout
+      summary: Revoke the token family of a refresh token
+      description: Always answers 204, also for an unknown token.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RefreshRequest' }
+      responses:
+        '204': { description: Signed out }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        default: { $ref: '#/components/responses/UnexpectedError' }
+
+  /me:
+    get:
+      tags: [auth]
+      operationId: getMe
+      summary: Current user and tenant
+      responses:
+        '200':
+          description: Current user
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Me' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        default: { $ref: '#/components/responses/UnexpectedError' }
+  /tenant:
+    patch:
+      tags: [tenant]
+      operationId: updateTenant
+      summary: Rename the tenant (ADMIN)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TenantUpdate' }
+      responses:
+        '200':
+          description: Updated tenant
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Tenant' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        default: { $ref: '#/components/responses/UnexpectedError' }
+  /users:
+    get:
+      tags: [tenant]
+      operationId: listUsers
+      summary: List users (ADMIN)
+      description: Ordered by creation time.
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: A page of users
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserPage' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        default: { $ref: '#/components/responses/UnexpectedError' }
+    post:
+      tags: [tenant]
+      operationId: createUser
+      summary: Create a user with an initial password (ADMIN)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UserCreate' }
+      responses:
+        '201':
+          description: Created user
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        default: { $ref: '#/components/responses/UnexpectedError' }
+  /users/{user_id}:
+    parameters:
+      - $ref: '#/components/parameters/UserId'
+    patch:
+      tags: [tenant]
+      operationId: updateUser
+      summary: Change role, name or active flag (ADMIN)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UserUpdate' }
+      responses:
+        '200':
+          description: Updated user
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        default: { $ref: '#/components/responses/UnexpectedError' }
+    delete:
+      tags: [tenant]
+      operationId: deleteUser
+      summary: Delete a user (ADMIN)
+      responses:
+        '204': { description: Deleted }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        default: { $ref: '#/components/responses/UnexpectedError' }
+
+  /ingest:
+    post:
+      tags: [ingestion]
+      operationId: ingestBatch
+      summary: Accept a batch of request events
+      description: |
+        At most 500 events and 512 KB, before and after decompression. The body may be sent with
+        `Content-Encoding: gzip`. Invalid events are rejected one by one and the rest is accepted.
+        Unknown fields are dropped. Sending a batch again with the same `batch_id` has no
+        further effect and also answers 202.
+      security:
+        - ingestKey: []
+      parameters:
+        - name: Content-Encoding
+          in: header
+          required: false
+          schema: { type: string, enum: [gzip] }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/IngestBatch' }
+            example:
+              batch_id: 0b8c5c1e-6f5e-4f0e-9a3e-0f6f6c1d2a10
+              sent_at: '2026-01-15T10:00:05.120Z'
+              sdk: { name: python, version: 1.0.0 }
+              events:
+                - ts: '2026-01-15T10:00:01.482Z'
+                  method: GET
+                  route: /invoices/{id}
+                  status: 200
+                  latency_ms: 41.7
+                  response_bytes: 1832
+                  client_id: 9f2c4b7a1d3e5f60
+                  ip: 203.0.113.7
+                  credentials_present: true
+                  authenticated: true
+                  owner_id: 4be1a09c77d2f310
+                  resource_hash: a1b2c3d4e5f60718
+                  resource_sequential: false
+      responses:
+        '202':
+          description: Queued
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/IngestResult' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+        default: { $ref: '#/components/responses/UnexpectedError' }
+
+  /services:
+    get:
+      tags: [services]
+      operationId: listServices
+      summary: List services with their current health
+      description: Ordered by name.
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: A page of services
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ServicePage' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        default: { $ref: '#/components/responses/UnexpectedError' }
+    post:
+      tags: [services]
+      operationId: createService
+      summary: Create a service (ADMIN)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ServiceCreate' }
+      responses:
+        '201':
+          description: Created service
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Service' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        default: { $ref: '#/components/responses/UnexpectedError' }
+  /services/{service_id}:
+    parameters:
+      - $ref: '#/components/parameters/ServiceId'
+    get:
+      tags: [services]
+      operationId: getService
+      summary: Get a service
+      responses:
+        '200':
+          description: Service
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Service' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        default: { $ref: '#/components/responses/UnexpectedError' }
+    patch:
+      tags: [services]
+      operationId: updateService
+      summary: Change name or environment (ADMIN)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ServiceUpdate' }
+      responses:
+        '200':
+          description: Updated service
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Service' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        default: { $ref: '#/components/responses/UnexpectedError' }
+    delete:
+      tags: [services]
+      operationId: deleteService
+      summary: Delete a service with all its data (ADMIN)
+      responses:
+        '204': { description: Deleted }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        default: { $ref: '#/components/responses/UnexpectedError' }
+  /services/{service_id}/keys:
+    parameters:
+      - $ref: '#/components/parameters/ServiceId'
+    get:
+      tags: [services]
+      operationId: listIngestKeys
+      summary: List ingestion keys, including revoked ones
+      description: Newest first. The secret is never returned again.
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: A page of keys
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/IngestKeyPage' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        default: { $ref: '#/components/responses/UnexpectedError' }
+    post:
+      tags: [services]
+      operationId: createIngestKey
+      summary: Create an ingestion key (ADMIN)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/IngestKeyCreate' }
+      responses:
+        '201':
+          description: Created key. `key` is shown only in this response.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/IngestKeyCreated' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        default: { $ref: '#/components/responses/UnexpectedError' }
+  /services/{service_id}/keys/{key_id}:
+    parameters:
+      - $ref: '#/components/parameters/ServiceId'
+      - name: key_id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    delete:
+      tags: [services]
+      operationId: revokeIngestKey
+      summary: Revoke an ingestion key (ADMIN)
+      description: Revoking a revoked key answers 204 again. The key stays in the list.
+      responses:
+        '204': { description: Revoked }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        default: { $ref: '#/components/responses/UnexpectedError' }
+
+  /services/{service_id}/health:
+    parameters:
+      - $ref: '#/components/parameters/ServiceId'
+    get:
+      tags: [metrics]
+      operationId: getServiceHealth
+      summary: Health of the last five complete minutes
+      responses:
+        '200':
+          description: Health per service and per endpoint
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ServiceHealth' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        default: { $ref: '#/components/responses/UnexpectedError' }
+  /services/{service_id}/metrics:
+    parameters:
+      - $ref: '#/components/parameters/ServiceId'
+    get:
+      tags: [metrics]
+      operationId: getServiceMetrics
+      summary: Time series of traffic, errors and latency
+      description: |
+        The range is at most 14 days and the result at most 1,500 points. Without `step` the server
+        chooses the smallest step that gives at most 360 points.
+      parameters:
+        - name: endpoint
+          in: query
+          description: Endpoint id. Omit for the whole service.
+          schema: { type: integer, minimum: 1 }
+        - name: from
+          in: query
+          description: Inclusive start, default one hour ago
+          schema: { type: string, format: date-time }
+        - name: to
+          in: query
+          description: Exclusive end, default now
+          schema: { type: string, format: date-time }
+        - name: step
+          in: query
+          description: Bucket size in seconds
+          schema: { type: integer, enum: [60, 300, 900, 3600] }
+      responses:
+        '200':
+          description: Time series without missing buckets
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MetricSeries' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        default: { $ref: '#/components/responses/UnexpectedError' }
+  /services/{service_id}/stream:
+    parameters:
+      - $ref: '#/components/parameters/ServiceId'
+    get:
+      tags: [metrics]
+      operationId: streamService
+      summary: Live updates as Server Sent Events
+      description: |
+        Requires the `Authorization` header like every other endpoint, so browsers read it with `fetch`
+        and not with `EventSource`. The stream starts with `retry: 3000`, sends the comment `: ping`
+        every 15 seconds, and ends when the access token expires.
+
+        | event | data schema |
+        |---|---|
+        | `metrics` | `StreamMetrics` |
+        | `detection` | `StreamDetection` |
+        | `incident` | `StreamIncident` |
+        | `status` | `StreamStatus` |
+        | `reset` | `StreamReset`: messages may have been missed, reload all data |
+        | `bye` | `StreamBye`: the server closes the connection |
+
+        `reset` and `bye` have no `id`.
+      parameters:
+        - name: Last-Event-ID
+          in: header
+          description: Id of the last message received. Newer messages are replayed, or `reset` is sent.
+          schema: { type: string, pattern: '^[0-9]+-[0-9]+$' }
+      responses:
+        '200':
+          description: An open event stream
+          headers:
+            Cache-Control:
+              schema: { type: string, const: no-store }
+            X-Accel-Buffering:
+              schema: { type: string, const: 'no' }
+          content:
+            text/event-stream:
+              schema:
+                type: string
+                description: Event stream. The JSON in each `data` line follows `StreamMessage`.
+              example: |
+                retry: 3000
+
+                id: 1768471260000-0
+                event: metrics
+                data: {"minute":"2026-01-15T10:00:00Z","request_count":118,"error_count":2,"p95_ms":212.4}
+
+                : ping
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+        default: { $ref: '#/components/responses/UnexpectedError' }
+
+  /services/{service_id}/endpoints:
+    parameters:
+      - $ref: '#/components/parameters/ServiceId'
+    get:
+      tags: [endpoints]
+      operationId: listEndpoints
+      summary: Endpoint inventory
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - name: q
+          in: query
+          description: Part of the route, case insensitive
+          schema: { type: string, maxLength: 200 }
+        - name: method
+          in: query
+          schema: { $ref: '#/components/schemas/HttpMethod' }
+        - name: flag
+          in: query
+          description: |
+            `exposed`: answered 2xx without credentials and is not marked public.
+            `new`: first seen within 7 days and after learning. `quiet`: no traffic for the quiet threshold.
+          schema: { type: string, enum: [exposed, new, quiet, sensitive, undocumented] }
+        - name: sort
+          in: query
+          schema: { type: string, enum: [route, -last_seen_at, -requests_24h], default: route }
+      responses:
+        '200':
+          description: A page of endpoints
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EndpointPage' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        default: { $ref: '#/components/responses/UnexpectedError' }
+  /endpoints/{endpoint_id}:
+    parameters:
+      - $ref: '#/components/parameters/EndpointId'
+    get:
+      tags: [endpoints]
+      operationId: getEndpoint
+      summary: Get an endpoint
+      responses:
+        '200':
+          description: Endpoint
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Endpoint' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        default: { $ref: '#/components/responses/UnexpectedError' }
+    patch:
+      tags: [endpoints]
+      operationId: updateEndpoint
+      summary: Set the sensitive, documented and public flags (ADMIN, ANALYST)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EndpointUpdate' }
+      responses:
+        '200':
+          description: Updated endpoint
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Endpoint' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        default: { $ref: '#/components/responses/UnexpectedError' }
+
+  /detections:
+    get:
+      tags: [detections]
+      operationId: listDetections
+      summary: List detections
+      description: Newest `detected_at` first. Repeated filter values are combined with OR.
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/ServiceFilter'
+        - name: type
+          in: query
+          schema: { type: array, items: { $ref: '#/components/schemas/DetectorType' } }
+        - name: severity
+          in: query
+          schema: { type: array, items: { $ref: '#/components/schemas/Severity' } }
+        - name: status
+          in: query
+          schema: { type: array, items: { $ref: '#/components/schemas/DetectionStatus' } }
+        - name: endpoint_id
+          in: query
+          schema: { type: integer, minimum: 1 }
+        - name: incident_id
+          in: query
+          schema: { type: string, format: uuid }
+        - $ref: '#/components/parameters/From'
+        - $ref: '#/components/parameters/To'
+      responses:
+        '200':
+          description: A page of detections
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DetectionPage' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        default: { $ref: '#/components/responses/UnexpectedError' }
+  /detections/{detection_id}:
+    parameters:
+      - name: detection_id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      tags: [detections]
+      operationId: getDetection
+      summary: Get a detection with its evidence
+      responses:
+        '200':
+          description: Detection
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DetectionDetail' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        default: { $ref: '#/components/responses/UnexpectedError' }
+    patch:
+      tags: [detections]
+      operationId: updateDetection
+      summary: Triage a detection (ADMIN, ANALYST)
+      description: |
+        `FALSE_POSITIVE` raises the threshold of this detector for this service within fixed limits;
+        leaving that status restores it. The resulting threshold is returned.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DetectionUpdate' }
+      responses:
+        '200':
+          description: Updated detection and the threshold now in effect
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DetectionTriageResult' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        default: { $ref: '#/components/responses/UnexpectedError' }
+  /services/{service_id}/detectors:
+    parameters:
+      - $ref: '#/components/parameters/ServiceId'
+    get:
+      tags: [detections]
+      operationId: listDetectors
+      summary: Status and threshold of every detector
+      description: Always returns all 12 detectors, so the list is not paginated.
+      responses:
+        '200':
+          description: Detectors
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DetectorList' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        default: { $ref: '#/components/responses/UnexpectedError' }
+  /services/{service_id}/detectors/{detector}:
+    parameters:
+      - $ref: '#/components/parameters/ServiceId'
+      - name: detector
+        in: path
+        required: true
+        schema: { $ref: '#/components/schemas/DetectorType' }
+    patch:
+      tags: [detections]
+      operationId: updateDetector
+      summary: Set or clear a manual threshold (ADMIN, ANALYST)
+      description: A manual value resets the effect of earlier false positive feedback.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DetectorUpdate' }
+      responses:
+        '200':
+          description: Updated detector
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Detector' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        default: { $ref: '#/components/responses/UnexpectedError' }
+
+  /incidents:
+    get:
+      tags: [incidents]
+      operationId: listIncidents
+      summary: List incidents
+      description: Newest `started_at` first.
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/ServiceFilter'
+        - name: state
+          in: query
+          schema: { type: array, items: { $ref: '#/components/schemas/IncidentState' } }
+        - name: severity
+          in: query
+          schema: { type: array, items: { $ref: '#/components/schemas/Severity' } }
+        - $ref: '#/components/parameters/From'
+        - $ref: '#/components/parameters/To'
+      responses:
+        '200':
+          description: A page of incidents
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/IncidentPage' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        default: { $ref: '#/components/responses/UnexpectedError' }
+  /incidents/{incident_id}:
+    parameters:
+      - $ref: '#/components/parameters/IncidentId'
+    get:
+      tags: [incidents]
+      operationId: getIncident
+      summary: Get an incident with timeline, detections and report
+      responses:
+        '200':
+          description: Incident
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/IncidentDetail' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        default: { $ref: '#/components/responses/UnexpectedError' }
+  /incidents/{incident_id}/report:
+    parameters:
+      - $ref: '#/components/parameters/IncidentId'
+    post:
+      tags: [incidents]
+      operationId: createIncidentReport
+      summary: Write or return the investigation report (ADMIN, ANALYST)
+      description: |
+        Answers with the stored report when the incident has not changed since. Otherwise a new report is
+        written and replaces the old one. If the language model is not configured, too slow, over its
+        quota or returns unusable output, the report has `source: TEMPLATE`; this is not an error.
+        May take up to 17 seconds.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReportRequest' }
+      responses:
+        '200':
+          description: The report
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Report' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        default: { $ref: '#/components/responses/UnexpectedError' }
+
+  /services/{service_id}/recommendations:
+    parameters:
+      - $ref: '#/components/parameters/ServiceId'
+    get:
+      tags: [recommendations]
+      operationId: listRecommendations
+      summary: Rate limit recommendations
+      description: Ordered by subject kind, then by highest limit.
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - name: subject_kind
+          in: query
+          schema: { type: string, enum: [ENDPOINT, CLIENT] }
+      responses:
+        '200':
+          description: A page of recommendations
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecommendationPage' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        default: { $ref: '#/components/responses/UnexpectedError' }
+
+  /simulator/scenarios:
+    get:
+      tags: [simulator]
+      operationId: listScenarios
+      summary: Available scenarios (demo tenant only)
+      description: A fixed list of 13 items, not paginated.
+      responses:
+        '200':
+          description: Scenarios
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ScenarioList' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        default: { $ref: '#/components/responses/UnexpectedError' }
+  /simulator/scenarios/{name}/run:
+    parameters:
+      - name: name
+        in: path
+        required: true
+        schema: { $ref: '#/components/schemas/ScenarioName' }
+    post:
+      tags: [simulator]
+      operationId: runScenario
+      summary: Start a scenario on the demo service (demo tenant only; ADMIN, ANALYST)
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ScenarioRunRequest' }
+      responses:
+        '202':
+          description: The scenario is running
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ScenarioRun' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        default: { $ref: '#/components/responses/UnexpectedError' }
+  /simulator/runs:
+    get:
+      tags: [simulator]
+      operationId: listScenarioRuns
+      summary: Scenario runs, newest first (demo tenant only)
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: A page of runs
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ScenarioRunPage' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        default: { $ref: '#/components/responses/UnexpectedError' }
+  /simulator/runs/{run_id}:
+    parameters:
+      - name: run_id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    delete:
+      tags: [simulator]
+      operationId: cancelScenarioRun
+      summary: Stop a running scenario (demo tenant only; ADMIN, ANALYST)
+      description: Cancelling a finished run answers 204 and changes nothing.
+      responses:
+        '204': { description: Stopped }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        default: { $ref: '#/components/responses/UnexpectedError' }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Access token, valid for 15 minutes
+    ingestKey:
+      type: apiKey
+      in: header
+      name: X-Ingest-Key
+      description: Ingestion key of one service, `agk_{public_ref}_{secret}`
+
+  parameters:
+    Page:
+      name: page
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 10000, default: 1 }
+    PageSize:
+      name: page_size
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+    ServiceId:
+      name: service_id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    UserId:
+      name: user_id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    EndpointId:
+      name: endpoint_id
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+    IncidentId:
+      name: incident_id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    ServiceFilter:
+      name: service_id
+      in: query
+      schema: { type: string, format: uuid }
+    From:
+      name: from
+      in: query
+      description: Inclusive lower bound of the sort time
+      schema: { type: string, format: date-time }
+    To:
+      name: to
+      in: query
+      description: Exclusive upper bound of the sort time
+      schema: { type: string, format: date-time }
+
+  headers:
+    RetryAfter:
+      description: Seconds to wait before the next attempt
+      schema: { type: integer, minimum: 1 }
+
+  responses:
+    BadRequest:
+      description: The body is not valid JSON (`malformed-json`)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Unauthorized:
+      description: Missing or invalid credentials (`invalid-credentials`, `invalid-token`, `invalid-ingest-key`)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Forbidden:
+      description: Not allowed (`forbidden`, `key-service-mismatch`, `demo-only`)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    NotFound:
+      description: Does not exist or belongs to another tenant (`not-found`)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Conflict:
+      description: Conflicts with the current state (`conflict`, `invalid-transition`, `last-admin`, `scenario-running`, `scenario-unavailable`)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    PayloadTooLarge:
+      description: More than 512 KB or 500 events (`payload-too-large`, `too-many-events`)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    UnsupportedMediaType:
+      description: Unsupported content type or encoding (`unsupported-media-type`)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    ValidationError:
+      description: Input does not match the schema (`validation-error`, `no-valid-events`)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          example:
+            type: https://api-guardian.dev/problems/validation-error
+            title: Validation failed
+            status: 422
+            detail: One or more fields are invalid.
+            instance: /api/v1/services
+            code: validation-error
+            errors: [{ field: name, message: must not be empty }]
+    RateLimited:
+      description: Too many requests (`rate-limited`)
+      headers:
+        Retry-After: { $ref: '#/components/headers/RetryAfter' }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Unavailable:
+      description: Temporarily unavailable (`queue-unavailable`, `storage-limit`, `database-unavailable`)
+      headers:
+        Retry-After: { $ref: '#/components/headers/RetryAfter' }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    UnexpectedError:
+      description: Unexpected error (`internal-error`, `database-unavailable`)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+
+  schemas:
+    Problem:
+      type: object
+      required: [type, title, status, code]
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer, minimum: 400, maximum: 599 }
+        detail: { type: string }
+        instance: { type: string }
+        code:
+          type: string
+          enum:
+            - malformed-json
+            - invalid-credentials
+            - invalid-token
+            - invalid-ingest-key
+            - forbidden
+            - key-service-mismatch
+            - demo-only
+            - not-found
+            - conflict
+            - invalid-transition
+            - last-admin
+            - scenario-running
+            - scenario-unavailable
+            - payload-too-large
+            - too-many-events
+            - unsupported-media-type
+            - validation-error
+            - no-valid-events
+            - rate-limited
+            - internal-error
+            - queue-unavailable
+            - storage-limit
+            - database-unavailable
+        errors:
+          type: array
+          items:
+            type: object
+            required: [field, message]
+            properties:
+              field: { type: string }
+              message: { type: string }
+    PageInfo:
+      type: object
+      required: [page, page_size, total]
+      properties:
+        page: { type: integer, minimum: 1 }
+        page_size: { type: integer, minimum: 1, maximum: 100 }
+        total: { type: integer, minimum: 0 }
+
+    HttpMethod: { type: string, enum: [GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS] }
+    Severity: { type: string, enum: [LOW, MEDIUM, HIGH, CRITICAL] }
+    Role: { type: string, enum: [ADMIN, ANALYST, VIEWER] }
+    Environment: { type: string, enum: [production, staging, development] }
+    DetectionStatus: { type: string, enum: [OPEN, ACKNOWLEDGED, FALSE_POSITIVE, RESOLVED] }
+    IncidentState: { type: string, enum: [ACTIVE, CLOSED, DISMISSED] }
+    BaselineScope: { type: string, enum: [HOUR_OF_WEEK, HOUR_OF_DAY, ALL] }
+    TextSource: { type: string, enum: [LLM, TEMPLATE] }
+    DetectorType:
+      type: string
+      enum:
+        - TRAFFIC_SPIKE
+        - TRAFFIC_DROP
+        - ERROR_SPIKE
+        - LATENCY_DRIFT
+        - AUTH_FAILURE_BURST
+        - DESTRUCTIVE_BURST
+        - CROSS_TENANT_ACCESS
+        - ENUMERATION
+        - UNAUTHENTICATED_SUCCESS
+        - NEW_ENDPOINT
+        - QUIET_ENDPOINT
+        - BEHAVIOURAL_OUTLIER
+    ScenarioName:
+      type: string
+      enum:
+        - normal
+        - marketing_spike
+        - credential_stuffing
+        - bulk_deletion
+        - cross_tenant_walk
+        - id_enumeration
+        - slow_dependency_outage
+        - bad_deploy_5xx
+        - exposed_endpoint
+        - traffic_loss
+        - shadow_endpoint
+        - dormant_endpoint
+        - odd_client_mix
+
+    SystemHealth:
+      type: object
+      required: [status, version, database, redis, queue_length, last_worker_tick_at]
+      properties:
+        status: { type: string, enum: [ok, degraded, unavailable] }
+        version: { type: string }
+        database: { type: string, enum: [up, down] }
+        redis: { type: string, enum: [up, down] }
+        queue_length: { type: [integer, 'null'], minimum: 0 }
+        last_worker_tick_at: { type: [string, 'null'], format: date-time }
+
+    Email: { type: string, maxLength: 254, pattern: '^[^@\s]+@[^@\s]+\.[^@\s]+$', description: Stored in lower case }
+    Password: { type: string, minLength: 10, maxLength: 128, writeOnly: true }
+    SignupRequest:
+      type: object
+      additionalProperties: false
+      required: [tenant_name, display_name, email, password]
+      properties:
+        tenant_name: { type: string, minLength: 1, maxLength: 100 }
+        display_name: { type: string, minLength: 1, maxLength: 100 }
+        email: { $ref: '#/components/schemas/Email' }
+        password: { $ref: '#/components/schemas/Password' }
+    LoginRequest:
+      type: object
+      additionalProperties: false
+      required: [email, password]
+      properties:
+        email: { $ref: '#/components/schemas/Email' }
+        password: { type: string, minLength: 1, maxLength: 128, writeOnly: true }
+    RefreshRequest:
+      type: object
+      additionalProperties: false
+      required: [refresh_token]
+      properties:
+        refresh_token: { type: string, minLength: 20, maxLength: 200 }
+    AuthSession:
+      type: object
+      required: [access_token, token_type, expires_in, refresh_token, user, tenant]
+      properties:
+        access_token: { type: string }
+        token_type: { type: string, const: Bearer }
+        expires_in: { type: integer, description: Seconds, examples: [900] }
+        refresh_token: { type: string }
+        user: { $ref: '#/components/schemas/User' }
+        tenant: { $ref: '#/components/schemas/Tenant' }
+    Me:
+      type: object
+      required: [user, tenant]
+      properties:
+        user: { $ref: '#/components/schemas/User' }
+        tenant: { $ref: '#/components/schemas/Tenant' }
+    Tenant:
+      type: object
+      required: [id, name, is_demo, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        is_demo: { type: boolean }
+        created_at: { type: string, format: date-time }
+    TenantUpdate:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
+    User:
+      type: object
+      required: [id, email, display_name, role, is_active, created_at, last_login_at]
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string }
+        display_name: { type: string }
+        role: { $ref: '#/components/schemas/Role' }
+        is_active: { type: boolean }
+        created_at: { type: string, format: date-time }
+        last_login_at: { type: [string, 'null'], format: date-time }
+    UserCreate:
+      type: object
+      additionalProperties: false
+      required: [email, display_name, role, password]
+      properties:
+        email: { $ref: '#/components/schemas/Email' }
+        display_name: { type: string, minLength: 1, maxLength: 100 }
+        role: { $ref: '#/components/schemas/Role' }
+        password: { $ref: '#/components/schemas/Password' }
+    UserUpdate:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        display_name: { type: string, minLength: 1, maxLength: 100 }
+        role: { $ref: '#/components/schemas/Role' }
+        is_active: { type: boolean }
+    UserPage:
+      allOf:
+        - $ref: '#/components/schemas/PageInfo'
+        - type: object
+          required: [items]
+          properties:
+            items: { type: array, items: { $ref: '#/components/schemas/User' } }
+
+    IngestBatch:
+      type: object
+      required: [batch_id, sent_at, sdk, events]
+      properties:
+        batch_id: { type: string, format: uuid, description: Reused on every retry of the same batch }
+        sent_at: { type: string, format: date-time }
+        sdk:
+          type: object
+          required: [name, version]
+          properties:
+            name: { type: string, minLength: 1, maxLength: 32 }
+            version: { type: string, minLength: 1, maxLength: 32 }
+        service_ref:
+          type: string
+          pattern: '^[a-z0-9]{12}$'
+          description: Optional check. Must match the service of the key.
+        events:
+          type: array
+          minItems: 1
+          maxItems: 500
+          items: { $ref: '#/components/schemas/RequestEvent' }
+    RequestEvent:
+      type: object
+      description: Metadata of one request. Never contains bodies, header values, query strings or tokens.
+      required: [ts, method, route, status, latency_ms, credentials_present]
+      properties:
+        ts: { type: string, format: date-time, description: At most 24 hours old and 5 minutes in the future }
+        method: { $ref: '#/components/schemas/HttpMethod' }
+        route:
+          type: string
+          minLength: 1
+          maxLength: 200
+          pattern: '^(/[^?#\s]*|__unmatched__)$'
+          description: Route template, for example `/invoices/{id}`
+        status: { type: integer, minimum: 100, maximum: 599 }
+        latency_ms: { type: number, minimum: 0, maximum: 600000 }
+        response_bytes: { type: [integer, 'null'], minimum: 0, maximum: 9007199254740991 }
+        client_id: { type: [string, 'null'], pattern: '^[A-Za-z0-9_.:@-]{1,64}$', description: Hashed by the SDK by default }
+        ip: { type: [string, 'null'], maxLength: 45, description: IPv4 or IPv6 }
+        credentials_present: { type: boolean }
+        authenticated: { type: [boolean, 'null'] }
+        owner_id: { type: [string, 'null'], pattern: '^[A-Za-z0-9_.:@-]{1,64}$', description: 'Owner of the resource, hashed by the SDK' }
+        resource_hash: { type: [string, 'null'], pattern: '^[0-9a-f]{16}$', description: Keyed hash of the last path parameter }
+        resource_sequential:
+          type: [boolean, 'null']
+          description: Whether a numeric identifier was within 10 of the previous one of this client on this route
+    IngestResult:
+      type: object
+      required: [batch_id, accepted, rejected, ignored_fields, errors]
+      properties:
+        batch_id: { type: string, format: uuid }
+        accepted: { type: integer, minimum: 1 }
+        rejected: { type: integer, minimum: 0 }
+        ignored_fields: { type: integer, minimum: 0, description: Number of unknown fields that were dropped }
+        errors:
+          type: array
+          maxItems: 20
+          items:
+            type: object
+            required: [index, field, code]
+            properties:
+              index: { type: integer, minimum: 0 }
+              field: { type: string }
+              code: { type: string, enum: [invalid, ts_too_old, ts_in_future] }
+
+    HealthState: { type: string, enum: [WAITING_FOR_DATA, NO_RECENT_DATA, OK] }
+    HealthLabel: { type: string, enum: [HEALTHY, DEGRADED, UNHEALTHY] }
+    HealthSummary:
+      type: object
+      required: [state, score, label, requests_per_minute, error_ratio, p95_ms]
+      properties:
+        state: { $ref: '#/components/schemas/HealthState' }
+        score: { type: [integer, 'null'], minimum: 0, maximum: 100 }
+        label:
+          oneOf:
+            - $ref: '#/components/schemas/HealthLabel'
+            - type: 'null'
+        requests_per_minute: { type: number, minimum: 0 }
+        error_ratio: { type: [number, 'null'], minimum: 0, maximum: 1, description: Share of 5xx }
+        p95_ms: { type: [number, 'null'], minimum: 0 }
+    Learning:
+      type: object
+      required: [complete, completed_at, first_event_at, estimated_completion_at, requests_seen, requests_needed]
+      properties:
+        complete: { type: boolean }
+        completed_at: { type: [string, 'null'], format: date-time }
+        first_event_at: { type: [string, 'null'], format: date-time }
+        estimated_completion_at: { type: [string, 'null'], format: date-time }
+        requests_seen: { type: integer, minimum: 0, description: Capped at requests_needed }
+        requests_needed: { type: integer, minimum: 0 }
+    Service:
+      type: object
+      required: [id, name, environment, public_ref, created_at, first_event_at, last_event_at, learning, health, open_detections, active_incident_id]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        environment: { $ref: '#/components/schemas/Environment' }
+        public_ref: { type: string }
+        created_at: { type: string, format: date-time }
+        first_event_at: { type: [string, 'null'], format: date-time }
+        last_event_at: { type: [string, 'null'], format: date-time }
+        learning: { $ref: '#/components/schemas/Learning' }
+        health: { $ref: '#/components/schemas/HealthSummary' }
+        open_detections: { type: integer, minimum: 0 }
+        active_incident_id: { type: [string, 'null'], format: uuid }
+    ServiceCreate:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
+        environment: { $ref: '#/components/schemas/Environment', default: production }
+    ServiceUpdate:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
+        environment: { $ref: '#/components/schemas/Environment' }
+    ServicePage:
+      allOf:
+        - $ref: '#/components/schemas/PageInfo'
+        - type: object
+          required: [items]
+          properties:
+            items: { type: array, items: { $ref: '#/components/schemas/Service' } }
+    IngestKey:
+      type: object
+      required: [id, name, display_prefix, created_at, last_used_at, revoked_at]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        display_prefix: { type: string, examples: [agk_k3v9x2m7q4ab_Xy7p] }
+        created_at: { type: string, format: date-time }
+        last_used_at: { type: [string, 'null'], format: date-time }
+        revoked_at: { type: [string, 'null'], format: date-time }
+    IngestKeyCreate:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 60 }
+    IngestKeyCreated:
+      allOf:
+        - $ref: '#/components/schemas/IngestKey'
+        - type: object
+          required: [key]
+          properties:
+            key: { type: string, description: The complete key. It cannot be read again. }
+    IngestKeyPage:
+      allOf:
+        - $ref: '#/components/schemas/PageInfo'
+        - type: object
+          required: [items]
+          properties:
+            items: { type: array, items: { $ref: '#/components/schemas/IngestKey' } }
+
+    LatencyPercentiles:
+      type: object
+      required: [p50_ms, p95_ms, p99_ms]
+      properties:
+        p50_ms: { type: [number, 'null'], minimum: 0 }
+        p95_ms: { type: [number, 'null'], minimum: 0 }
+        p99_ms: { type: [number, 'null'], minimum: 0 }
+    ServiceHealth:
+      type: object
+      required: [service_id, window_start, window_end, summary, latency, penalties, learning, endpoints]
+      properties:
+        service_id: { type: string, format: uuid }
+        window_start: { type: string, format: date-time }
+        window_end: { type: string, format: date-time }
+        summary: { $ref: '#/components/schemas/HealthSummary' }
+        latency: { $ref: '#/components/schemas/LatencyPercentiles' }
+        penalties:
+          type: object
+          description: Points subtracted from 100
+          required: [errors, latency, incident]
+          properties:
+            errors: { type: number, minimum: 0, maximum: 50 }
+            latency: { type: number, minimum: 0, maximum: 30 }
+            incident: { type: number, minimum: 0, maximum: 20 }
+        learning: { $ref: '#/components/schemas/Learning' }
+        endpoints:
+          type: array
+          maxItems: 20
+          description: The 20 endpoints with the most requests in the window
+          items:
+            type: object
+            required: [endpoint_id, method, route, requests_per_minute, error_ratio, latency]
+            properties:
+              endpoint_id: { type: integer }
+              method: { $ref: '#/components/schemas/HttpMethod' }
+              route: { type: string }
+              requests_per_minute: { type: number, minimum: 0 }
+              error_ratio: { type: [number, 'null'], minimum: 0, maximum: 1 }
+              latency: { $ref: '#/components/schemas/LatencyPercentiles' }
+    MetricPoint:
+      type: object
+      required: [ts, covered, request_count, count_2xx, count_3xx, count_4xx, count_5xx, auth_failure_count, p50_ms, p95_ms, p99_ms]
+      properties:
+        ts: { type: string, format: date-time, description: Start of the bucket }
+        covered: { type: boolean, description: False when the platform was not running for the whole bucket }
+        request_count: { type: integer, minimum: 0 }
+        count_2xx: { type: integer, minimum: 0 }
+        count_3xx: { type: integer, minimum: 0 }
+        count_4xx: { type: integer, minimum: 0 }
+        count_5xx: { type: integer, minimum: 0 }
+        auth_failure_count: { type: integer, minimum: 0 }
+        p50_ms: { type: [number, 'null'], minimum: 0 }
+        p95_ms: { type: [number, 'null'], minimum: 0 }
+        p99_ms: { type: [number, 'null'], minimum: 0 }
+    MetricSeries:
+      type: object
+      required: [service_id, endpoint_id, from, to, step, points]
+      properties:
+        service_id: { type: string, format: uuid }
+        endpoint_id: { type: [integer, 'null'] }
+        from: { type: string, format: date-time }
+        to: { type: string, format: date-time }
+        step: { type: integer, enum: [60, 300, 900, 3600] }
+        points:
+          type: array
+          maxItems: 1500
+          items: { $ref: '#/components/schemas/MetricPoint' }
+
+    StreamMessage:
+      description: Data of one stream message; the `event` line selects the schema
+      anyOf:
+        - $ref: '#/components/schemas/StreamMetrics'
+        - $ref: '#/components/schemas/StreamDetection'
+        - $ref: '#/components/schemas/StreamIncident'
+        - $ref: '#/components/schemas/StreamStatus'
+        - $ref: '#/components/schemas/StreamReset'
+        - $ref: '#/components/schemas/StreamBye'
+    StreamMetrics:
+      type: object
+      required: [minute, request_count, error_count, p95_ms]
+      properties:
+        minute: { type: string, format: date-time }
+        request_count: { type: integer, minimum: 0 }
+        error_count: { type: integer, minimum: 0, description: 5xx responses }
+        p95_ms: { type: [number, 'null'], minimum: 0 }
+    StreamDetection:
+      type: object
+      required: [action, detection]
+      properties:
+        action: { type: string, enum: [created, updated, resolved] }
+        detection: { $ref: '#/components/schemas/Detection' }
+    StreamIncident:
+      type: object
+      required: [action, incident]
+      properties:
+        action: { type: string, enum: [opened, updated, closed] }
+        incident: { $ref: '#/components/schemas/Incident' }
+    StreamStatus:
+      type: object
+      required: [learning, state]
+      properties:
+        learning: { $ref: '#/components/schemas/Learning' }
+        state: { $ref: '#/components/schemas/HealthState' }
+    StreamReset:
+      type: object
+      required: [reason]
+      properties:
+        reason: { type: string, enum: [replay_unavailable, slow_consumer] }
+    StreamBye:
+      type: object
+      required: [reason]
+      properties:
+        reason: { type: string, enum: [token_expired, shutdown] }
+
+    Endpoint:
+      type: object
+      required: [id, service_id, method, route, first_seen_at, last_seen_at, is_new, is_quiet, is_exposed, is_sensitive, is_documented, is_public, auth_expectation, unauth_success_seen, last_unauth_success_at, requests_24h, error_ratio_24h, p95_ms_24h]
+      properties:
+        id: { type: integer }
+        service_id: { type: string, format: uuid }
+        method: { $ref: '#/components/schemas/HttpMethod' }
+        route: { type: string }
+        first_seen_at: { type: string, format: date-time }
+        last_seen_at: { type: string, format: date-time }
+        is_new: { type: boolean }
+        is_quiet: { type: boolean }
+        is_exposed: { type: boolean, description: Answered 2xx without credentials and is not marked public }
+        is_sensitive: { type: boolean }
+        is_documented: { type: boolean }
+        is_public: { type: boolean, description: Intended to answer without credentials }
+        auth_expectation: { type: string, enum: [UNKNOWN, REQUIRED, OPEN] }
+        unauth_success_seen: { type: boolean }
+        last_unauth_success_at: { type: [string, 'null'], format: date-time }
+        requests_24h: { type: integer, minimum: 0 }
+        error_ratio_24h: { type: [number, 'null'], minimum: 0, maximum: 1 }
+        p95_ms_24h: { type: [number, 'null'], minimum: 0 }
+    EndpointUpdate:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        is_sensitive: { type: boolean }
+        is_documented: { type: boolean }
+        is_public: { type: boolean }
+    EndpointPage:
+      allOf:
+        - $ref: '#/components/schemas/PageInfo'
+        - type: object
+          required: [items]
+          properties:
+            items: { type: array, items: { $ref: '#/components/schemas/Endpoint' } }
+
+    Detection:
+      type: object
+      required: [id, service_id, service_name, incident_id, type, variant, subject, severity, status, resolution_reason, title, metric, unit, observed_value, expected_low, expected_high, score, threshold_value, baseline_scope, window_minutes, onset_at, detected_at, last_window_end, ended_at]
+      properties:
+        id: { type: string, format: uuid }
+        service_id: { type: string, format: uuid }
+        service_name: { type: string }
+        incident_id: { type: [string, 'null'], format: uuid }
+        type: { $ref: '#/components/schemas/DetectorType' }
+        variant: { type: string, enum: ['', '5xx', '4xx', delete, write] }
+        subject: { $ref: '#/components/schemas/Subject' }
+        severity: { $ref: '#/components/schemas/Severity' }
+        status: { $ref: '#/components/schemas/DetectionStatus' }
+        resolution_reason: { type: [string, 'null'], enum: [USER, LATE_DATA, null] }
+        title: { type: string }
+        metric: { type: string }
+        unit: { type: string, enum: [requests, ratio, ms, count, days, score] }
+        observed_value: { type: number }
+        expected_low: { type: [number, 'null'] }
+        expected_high: { type: [number, 'null'] }
+        score: { type: [number, 'null'], description: Robust z score or normalised model score }
+        threshold_value: { type: number }
+        baseline_scope:
+          oneOf:
+            - $ref: '#/components/schemas/BaselineScope'
+            - type: 'null'
+        window_minutes: { type: integer }
+        onset_at: { type: string, format: date-time }
+        detected_at: { type: string, format: date-time }
+        last_window_end: { type: string, format: date-time }
+        ended_at: { type: [string, 'null'], format: date-time, description: Null while the pattern continues }
+    Subject:
+      type: object
+      required: [kind, key, endpoint_id, label]
+      properties:
+        kind: { type: string, enum: [SERVICE, ENDPOINT, CLIENT, IP] }
+        key: { type: string }
+        endpoint_id: { type: [integer, 'null'], description: Also set for a client or IP when one route is involved }
+        label: { type: string, examples: ['GET /invoices/{id}'] }
+    Evidence:
+      type: object
+      required: [window_end, observed, expected_low, expected_high, score, rows]
+      properties:
+        window_end: { type: string, format: date-time }
+        observed: { type: number }
+        expected_low: { type: [number, 'null'] }
+        expected_high: { type: [number, 'null'] }
+        score: { type: [number, 'null'] }
+        rows:
+          type: array
+          maxItems: 20
+          description: Rollup rows or model features behind the value
+          items: { type: object, additionalProperties: true }
+    DetectionDetail:
+      allOf:
+        - $ref: '#/components/schemas/Detection'
+        - type: object
+          required: [triaged_by, triaged_at, triage_note, evidence]
+          properties:
+            triaged_by: { type: [string, 'null'], description: Display name }
+            triaged_at: { type: [string, 'null'], format: date-time }
+            triage_note: { type: [string, 'null'] }
+            evidence:
+              type: array
+              description: Oldest window first
+              items: { $ref: '#/components/schemas/Evidence' }
+    DetectionUpdate:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status: { $ref: '#/components/schemas/DetectionStatus' }
+        note: { type: [string, 'null'], maxLength: 1000 }
+    DetectionTriageResult:
+      type: object
+      required: [detection, detector]
+      properties:
+        detection: { $ref: '#/components/schemas/DetectionDetail' }
+        detector: { $ref: '#/components/schemas/Detector' }
+    DetectionPage:
+      allOf:
+        - $ref: '#/components/schemas/PageInfo'
+        - type: object
+          required: [items]
+          properties:
+            items: { type: array, items: { $ref: '#/components/schemas/Detection' } }
+    Detector:
+      type: object
+      required: [type, state, unit, default_value, manual_value, effective_value, minimum, maximum, false_positive_count]
+      properties:
+        type: { $ref: '#/components/schemas/DetectorType' }
+        state:
+          type: string
+          enum: [ACTIVE, INSUFFICIENT_DATA, NOT_CONFIGURED]
+          description: NOT_CONFIGURED means that the SDK does not send the data this detector needs
+        unit: { type: string, enum: [z, requests, count, days, score] }
+        default_value: { type: number }
+        manual_value: { type: [number, 'null'] }
+        effective_value: { type: number }
+        minimum: { type: number }
+        maximum: { type: number }
+        false_positive_count: { type: integer, minimum: 0, description: Feedback that currently counts }
+    DetectorUpdate:
+      type: object
+      additionalProperties: false
+      required: [manual_value]
+      properties:
+        manual_value: { type: [number, 'null'], description: Between minimum and maximum; null restores the default }
+    DetectorList:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, minItems: 12, maxItems: 12, items: { $ref: '#/components/schemas/Detector' } }
+
+    Incident:
+      type: object
+      required: [id, number, service_id, service_name, title, severity, state, started_at, last_activity_at, closed_at, detection_count, first_degraded_endpoint, has_report]
+      properties:
+        id: { type: string, format: uuid }
+        number: { type: integer }
+        service_id: { type: string, format: uuid }
+        service_name: { type: string }
+        title: { type: string }
+        severity: { $ref: '#/components/schemas/Severity' }
+        state: { $ref: '#/components/schemas/IncidentState' }
+        started_at: { type: string, format: date-time }
+        last_activity_at: { type: string, format: date-time }
+        closed_at: { type: [string, 'null'], format: date-time }
+        detection_count: { type: integer, minimum: 1 }
+        first_degraded_endpoint:
+          oneOf:
+            - $ref: '#/components/schemas/EndpointRef'
+            - type: 'null'
+        has_report: { type: boolean }
+    EndpointRef:
+      type: object
+      required: [endpoint_id, method, route]
+      properties:
+        endpoint_id: { type: integer }
+        method: { $ref: '#/components/schemas/HttpMethod' }
+        route: { type: string }
+    TimelineEntry:
+      type: object
+      required: [id, at, kind, title, detail, detection_id, endpoint_id, severity]
+      properties:
+        id: { type: string }
+        at: { type: string, format: date-time }
+        kind: { type: string, enum: [TRAFFIC_CHANGE, FIRST_DEGRADATION, DEGRADATION, DETECTION, RECOVERY, CLOSED] }
+        title: { type: string }
+        detail: { type: string }
+        detection_id: { type: [string, 'null'], format: uuid }
+        endpoint_id: { type: [integer, 'null'] }
+        severity:
+          oneOf:
+            - $ref: '#/components/schemas/Severity'
+            - type: 'null'
+    IncidentDetail:
+      allOf:
+        - $ref: '#/components/schemas/Incident'
+        - type: object
+          required: [timeline, detections, report]
+          properties:
+            timeline: { type: array, items: { $ref: '#/components/schemas/TimelineEntry' } }
+            detections:
+              type: array
+              maxItems: 100
+              description: Ordered by onset, at most 100. Use `GET /detections?incident_id=` for all.
+              items: { $ref: '#/components/schemas/Detection' }
+            report:
+              oneOf:
+                - $ref: '#/components/schemas/Report'
+                - type: 'null'
+    IncidentPage:
+      allOf:
+        - $ref: '#/components/schemas/PageInfo'
+        - type: object
+          required: [items]
+          properties:
+            items: { type: array, items: { $ref: '#/components/schemas/Incident' } }
+    ReportRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        regenerate: { type: boolean, default: false, description: Ignore the stored report and the cache }
+    ReportStatement:
+      type: object
+      additionalProperties: false
+      required: [text, evidence_ids]
+      properties:
+        text: { type: string, minLength: 1, maxLength: 400 }
+        evidence_ids: { type: array, minItems: 1, items: { type: string, pattern: '^E[0-9]+$' } }
+    ReportContent:
+      type: object
+      additionalProperties: false
+      required: [summary, what_happened, evidence_shows, likely_causes, next_checks]
+      properties:
+        summary: { type: string, minLength: 1, maxLength: 600 }
+        what_happened: { type: array, minItems: 1, maxItems: 6, items: { $ref: '#/components/schemas/ReportStatement' } }
+        evidence_shows: { type: array, minItems: 1, maxItems: 6, items: { $ref: '#/components/schemas/ReportStatement' } }
+        likely_causes:
+          type: array
+          minItems: 1
+          maxItems: 4
+          items:
+            type: object
+            additionalProperties: false
+            required: [rank, cause, reasoning, confidence, evidence_ids]
+            properties:
+              rank: { type: integer, minimum: 1, maximum: 4 }
+              cause: { type: string, minLength: 1, maxLength: 200 }
+              reasoning: { type: string, minLength: 1, maxLength: 500 }
+              confidence: { type: string, enum: [LOW, MEDIUM, HIGH] }
+              evidence_ids: { type: array, minItems: 1, items: { type: string, pattern: '^E[0-9]+$' } }
+        next_checks: { type: array, minItems: 1, maxItems: 6, items: { type: string, minLength: 1, maxLength: 300 } }
+    ReportEvidence:
+      type: object
+      required: [id, at, kind, subject, metric, observed, expected_low, expected_high, unit, text]
+      properties:
+        id: { type: string, pattern: '^E[0-9]+$' }
+        at: { type: string, format: date-time }
+        kind: { type: string }
+        subject: { type: string }
+        metric: { type: [string, 'null'] }
+        observed: { type: [number, 'null'] }
+        expected_low: { type: [number, 'null'] }
+        expected_high: { type: [number, 'null'] }
+        unit: { type: [string, 'null'] }
+        text: { type: string }
+    Report:
+      type: object
+      required: [id, incident_id, source, fallback_reason, provider, model, generated_at, content, evidence, outdated]
+      properties:
+        id: { type: string, format: uuid }
+        incident_id: { type: string, format: uuid }
+        source: { $ref: '#/components/schemas/TextSource' }
+        fallback_reason: { type: [string, 'null'], enum: [NOT_CONFIGURED, TIMEOUT, PROVIDER_ERROR, INVALID_OUTPUT, RATE_LIMITED, null] }
+        provider: { type: [string, 'null'] }
+        model: { type: [string, 'null'] }
+        generated_at: { type: string, format: date-time }
+        outdated: { type: boolean, description: The incident has changed since the report was written }
+        content: { $ref: '#/components/schemas/ReportContent' }
+        evidence: { type: array, maxItems: 40, items: { $ref: '#/components/schemas/ReportEvidence' } }
+
+    Recommendation:
+      type: object
+      required: [id, subject, limit_per_minute, burst, p50_per_minute, p995_per_minute, max_per_minute, headroom, client_minutes, distinct_clients, days_covered, affected_client_minutes, confidence, explanation, explanation_source, computed_at]
+      properties:
+        id: { type: string, format: uuid }
+        subject: { $ref: '#/components/schemas/Subject' }
+        limit_per_minute: { type: integer, minimum: 10 }
+        burst: { type: integer, minimum: 5 }
+        p50_per_minute: { type: number }
+        p995_per_minute: { type: number }
+        max_per_minute: { type: number }
+        headroom: { type: number, examples: [1.5] }
+        client_minutes: { type: integer, description: Number of samples }
+        distinct_clients: { type: integer }
+        days_covered: { type: integer }
+        affected_client_minutes: { type: integer, description: Samples above the recommended limit }
+        confidence: { type: string, enum: [LOW, MEDIUM, HIGH] }
+        explanation: { type: string }
+        explanation_source: { $ref: '#/components/schemas/TextSource' }
+        computed_at: { type: string, format: date-time }
+    RecommendationPage:
+      allOf:
+        - $ref: '#/components/schemas/PageInfo'
+        - type: object
+          required: [items, insufficient_data]
+          properties:
+            items: { type: array, items: { $ref: '#/components/schemas/Recommendation' } }
+            insufficient_data:
+              type: array
+              description: Endpoints without enough samples yet
+              items: { $ref: '#/components/schemas/EndpointRef' }
+
+    ScenarioLabel:
+      type: object
+      required: [type, variant, subject_kind, subject]
+      properties:
+        type: { $ref: '#/components/schemas/DetectorType' }
+        variant: { type: string }
+        subject_kind: { type: string, enum: [SERVICE, ENDPOINT, CLIENT, IP] }
+        subject: { type: string }
+        start: { type: string, format: date-time }
+        end: { type: string, format: date-time }
+    Scenario:
+      type: object
+      required: [name, title, description, duration_minutes, expected_types]
+      properties:
+        name: { $ref: '#/components/schemas/ScenarioName' }
+        title: { type: string }
+        description: { type: string }
+        duration_minutes: { type: integer, minimum: 1 }
+        expected_types: { type: array, items: { $ref: '#/components/schemas/DetectorType' } }
+    ScenarioList:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Scenario' } }
+    ScenarioRunRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        seed: { type: integer, minimum: 0, maximum: 2147483647, description: Random when omitted }
+    ScenarioRun:
+      type: object
+      required: [id, scenario, seed, service_id, state, started_at, ends_at, expected]
+      properties:
+        id: { type: string, format: uuid }
+        scenario: { $ref: '#/components/schemas/ScenarioName' }
+        seed: { type: integer }
+        service_id: { type: string, format: uuid }
+        state: { type: string, enum: [RUNNING, COMPLETED, CANCELLED] }
+        started_at: { type: string, format: date-time }
+        ends_at: { type: string, format: date-time }
+        expected: { type: array, items: { $ref: '#/components/schemas/ScenarioLabel' } }
+    ScenarioRunPage:
+      allOf:
+        - $ref: '#/components/schemas/PageInfo'
+        - type: object
+          required: [items]
+          properties:
+            items: { type: array, items: { $ref: '#/components/schemas/ScenarioRun' } }
