@@ -61,6 +61,8 @@ class DestructiveBurst:
         sensitive: int,
     ) -> Candidate | None:
         metric = f"{variant}s_5m"
+        # A request that failed to sign in has changed nothing.
+        count = min(count, actor.request_count - actor.auth_failure_count)
         baseline = own_or_peers(service, actor, metric)
         if baseline is None or count < threshold * baseline.k:
             return None

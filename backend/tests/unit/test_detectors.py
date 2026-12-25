@@ -60,6 +60,12 @@ class TestTrafficSpike:
         service = context({("service", RATE): base(5)})
         assert run(D.TRAFFIC_SPIKE, service, twice(requests=99)) == []
 
+    def test_hourly_job_is_usual_although_the_median_does_not_show_it(self) -> None:
+        service = context({("service", RATE): base(200, 10, 560)})
+        assert run(D.TRAFFIC_SPIKE, service, twice(requests=600)) == []
+        found = run(D.TRAFFIC_SPIKE, service, twice(requests=800))
+        assert [c.expected_high for c in found] == [700]
+
     def test_endpoint_is_reported_when_the_service_is_normal(self) -> None:
         service = context({("service", RATE): base(5000, 100), ("endpoint 1", RATE): base(100, 5)})
         found = run(D.TRAFFIC_SPIKE, service, twice(requests=700))
@@ -228,6 +234,14 @@ class TestDestructiveBurst:
         data = window(actors=[[actor(request_count=200, write_count=200)]])
         found = run(D.DESTRUCTIVE_BURST, self.service, data)
         assert [(c.variant, c.severity) for c in found] == [("write", Severity.MEDIUM)]
+
+    def test_refused_requests_have_changed_nothing(self) -> None:
+        counts = {"request_count": 200, "write_count": 200, "delete_count": 60}
+        refused = window(actors=[[actor(auth_failure_count=195, **counts)]])
+        assert run(D.DESTRUCTIVE_BURST, self.service, refused) == []
+        # Failures do not hide the deletions that were accepted.
+        mixed = window(actors=[[actor(auth_failure_count=140, **counts)]])
+        assert [c.observed for c in run(D.DESTRUCTIVE_BURST, self.service, mixed)] == [60]
 
     def test_few_deletions_are_ignored(self) -> None:
         data = window(actors=[[actor(request_count=29, write_count=29, delete_count=29)]])

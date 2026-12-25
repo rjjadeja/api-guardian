@@ -151,7 +151,7 @@ class TestThresholds:
         assert effective_threshold(kind, 0.1, 0) == 3
 
     def test_outlier_threshold_moves_in_small_steps(self) -> None:
-        assert effective_threshold(DetectionType.BEHAVIOURAL_OUTLIER, None, 1) == pytest.approx(1.2075)
+        assert effective_threshold(DetectionType.BEHAVIOURAL_OUTLIER, None, 1) == pytest.approx(1.26)
 
     def test_defaults_are_inside_their_limits(self) -> None:
         assert set(THRESHOLDS) == set(DetectionType)

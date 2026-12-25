@@ -36,11 +36,13 @@ THRESHOLDS: dict[T, Threshold] = {
     T.UNAUTHENTICATED_SUCCESS: _scaled(5, "count"),
     T.NEW_ENDPOINT: Threshold(3, "requests", 1, 50),
     T.QUIET_ENDPOINT: Threshold(7, "days", 1, 10),
-    T.BEHAVIOURAL_OUTLIER: Threshold(1.15, "score", 1.0, 1.4, step=1.05),
+    T.BEHAVIOURAL_OUTLIER: Threshold(1.2, "score", 1.0, 1.4, step=1.05),
 }
 
 SPIKE_MIN_REQUESTS = 100
 SPIKE_MEDIUM_FACTOR = 5.0
+# An hourly job fills one bucket in twelve. Median and spread do not show it, the 99th percentile does.
+SPIKE_P99_FACTOR = 1.25
 
 DROP_MIN_MEDIAN = 100
 DROP_COVERED_MINUTES = 10

@@ -37,6 +37,9 @@ def _candidate(
     observed = _requests(window, endpoint_id, 0)
     sigma = sigma_count(baseline.median, baseline.mad)
     margin = threshold * baseline.k * sigma
+    expected_high = baseline.median + margin
+    if detection_type is DetectionType.TRAFFIC_SPIKE:
+        expected_high = max(expected_high, d.SPIKE_P99_FACTOR * baseline.p99)
     where = "the service" if endpoint_id is None else service.label(endpoint_id)
     direction = "above" if detection_type is DetectionType.TRAFFIC_SPIKE else "below"
     top = sorted(window.endpoints_5m[0].values(), key=lambda e: (-e.request_count, e.endpoint_id))
@@ -51,7 +54,7 @@ def _candidate(
         unit="requests",
         observed=observed,
         expected_low=max(0.0, baseline.median - margin),
-        expected_high=baseline.median + margin,
+        expected_high=expected_high,
         score=robust_z(observed, baseline.median, sigma),
         threshold=threshold,
         baseline_scope=baseline.scope,
@@ -101,6 +104,7 @@ class TrafficSpike:
             if (
                 x < d.SPIKE_MIN_REQUESTS
                 or x < (1 + relative) * baseline.median
+                or x < d.SPIKE_P99_FACTOR * baseline.p99
                 or robust_z(x, baseline.median, sigma) < threshold * baseline.k
             ):
                 return False
