@@ -40,6 +40,10 @@ dev = [
 [tool.hatch.build.targets.wheel]
 packages = ["app"]
 
+# Only for `uv pip compile`, which writes requirements.lock.
+[tool.uv.sources]
+apiguardian-sim = { path = "../simulator" }
+
 [tool.ruff]
 line-length = 110
 target-version = "py312"
