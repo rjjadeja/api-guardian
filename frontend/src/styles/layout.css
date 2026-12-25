@@ -16,7 +16,8 @@
   margin: 0 auto;
   padding: 24px 28px 56px;
 }
-.page > * {
+.page > *,
+.stack > * {
   min-width: 0;
 }
 .page-head {
@@ -50,6 +51,9 @@
   align-items: center;
   justify-content: space-between;
   padding: 20px 18px 16px;
+}
+.rail__top .demo-mark {
+  display: none;
 }
 .rail__menu {
   display: none;
@@ -304,6 +308,11 @@
   }
   .rail__menu {
     display: block;
+  }
+  .rail__top .demo-mark {
+    display: block;
+    margin-left: auto;
+    margin-right: 10px;
   }
   .rail__body {
     display: none;

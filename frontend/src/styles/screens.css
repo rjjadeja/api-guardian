@@ -2,6 +2,10 @@
   color: var(--ink);
   font-weight: 600;
 }
+.table .strong-link,
+.table .route {
+  white-space: nowrap;
+}
 .plain-link {
   color: inherit;
 }
@@ -254,6 +258,11 @@
   box-shadow: var(--shadow);
   font-size: 12.5px;
 }
+.chart-tip p {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
 .metrics-table {
   max-height: 440px;
 }
@@ -339,7 +348,7 @@
 .cascade {
   --label: 236px;
   position: relative;
-  padding-top: 24px;
+  padding: 24px 0 20px;
 }
 .cascade__grid {
   position: absolute;
@@ -373,7 +382,7 @@
 }
 .cascade__marker b {
   position: absolute;
-  bottom: 4px;
+  bottom: 0;
   left: 7px;
   z-index: 1;
   color: var(--ink-2);
@@ -686,6 +695,7 @@
 .steps > li {
   position: relative;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
   padding-left: 38px;
   counter-increment: step;
@@ -849,14 +859,20 @@
   .bar__label--before {
     left: calc(var(--delay) + 9px);
   }
+  .bar__label {
+    font-size: 11px;
+  }
   .cascade__label {
+    position: relative;
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
     padding: 6px 0 0 !important;
+    background: var(--surface);
   }
   .cascade__lane--first .cascade__label {
     padding-left: 9px !important;
+    background: var(--critical-wash);
   }
   .statement {
     grid-template-columns: minmax(0, 1fr);
@@ -875,6 +891,9 @@
   }
   .expected {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .code pre {
+    padding-top: 40px;
   }
   .segmented {
     max-width: 100%;

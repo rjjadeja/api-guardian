@@ -61,6 +61,7 @@ function SignedIn() {
       <header className={open ? 'rail rail--open' : 'rail'}>
         <div className="rail__top">
           <Brand />
+          {tenant.is_demo && <span className="demo-mark">Demo data</span>}
           <button
             type="button"
             className="rail__menu"
