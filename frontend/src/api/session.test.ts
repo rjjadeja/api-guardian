@@ -1,5 +1,5 @@
 import { delay, http, HttpResponse } from 'msw';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { server } from '../mocks/server';
 import { createWorld } from '../mocks/world';
 import { signIn } from '../test/render';
@@ -60,4 +60,12 @@ it('keeps the refresh token when the server cannot be reached', async () => {
 it('never stores the access token', () => {
   signIn(world, 'ANALYST');
   expect(JSON.stringify({ ...localStorage })).not.toContain('"mock.demo');
+});
+
+it('reports an error when an answer got lost', async () => {
+  signIn(world, 'ANALYST');
+  const timeout = AbortSignal.timeout.bind(AbortSignal);
+  vi.spyOn(AbortSignal, 'timeout').mockImplementation(() => timeout(100));
+  server.use(http.get(SERVICES, () => delay('infinite')));
+  await expect(load()).rejects.toMatchObject({ status: 0 });
 });

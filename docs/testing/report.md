@@ -8,7 +8,7 @@ Figures from GitHub Actions, 25 December 2026. Every push runs all of these agai
 | Simulator | 51 | All pass |
 | Python SDK | 114 | All pass |
 | Node.js SDK | 58 | All pass |
-| Dashboard, components and logic | 52 | All pass |
+| Dashboard, components and logic | 53 | All pass |
 | Browser, whole application | 4 | All pass |
 
 Backend coverage: **97% of lines**. The pipeline also runs all detectors on simulated traffic and fails when one becomes less accurate, see the [evaluation](../evaluation.md).

@@ -121,7 +121,7 @@ Then open <http://localhost:5183>. The API is on port 8083, PostgreSQL on 5443 a
 | Simulator | 51 |
 | Python SDK | 114 |
 | Node.js SDK | 58 |
-| Dashboard | 52 |
+| Dashboard | 53 |
 | Browser, whole application | 4 |
 
 All pass in GitHub Actions. Backend coverage is 97%. The pipeline also runs the detectors on simulated traffic and fails when one becomes less accurate.

@@ -1,21 +1,26 @@
 import createClient from 'openapi-fetch';
 import { ApiError, errorFromResponse, networkError } from './problem';
 import type { paths } from './schema';
-import { API_BASE, session } from './session';
+import { ANSWER_LIMIT_MS, API_BASE, session } from './session';
 
 const PUBLIC = /\/auth\/(login|signup|refresh|logout)$/;
 
+function send(request: Request): Promise<Response> {
+  const limit = AbortSignal.timeout(ANSWER_LIMIT_MS);
+  return fetch(request, { signal: AbortSignal.any([request.signal, limit]) });
+}
+
 /** Adds the access token and repeats the call once with a new token after a 401. */
 export async function authorizedFetch(request: Request): Promise<Response> {
-  if (PUBLIC.test(new URL(request.url).pathname)) return fetch(request);
+  if (PUBLIC.test(new URL(request.url).pathname)) return send(request);
   const retry = request.clone();
   const token = await session.accessToken();
   request.headers.set('Authorization', `Bearer ${token}`);
-  const response = await fetch(request);
+  const response = await send(request);
   if (response.status !== 401) return response;
   session.reject(token);
   retry.headers.set('Authorization', `Bearer ${await session.accessToken()}`);
-  return fetch(retry);
+  return send(retry);
 }
 
 export const api = createClient<paths>({ baseUrl: API_BASE, fetch: authorizedFetch });
