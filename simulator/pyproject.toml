@@ -1,0 +1,28 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "apiguardian-sim"
+version = "1.0.0"
+description = "Labelled synthetic API traffic for API Guardian"
+requires-python = ">=3.12"
+license = "MIT"
+dependencies = ["numpy>=2.4,<3"]
+
+[project.scripts]
+apiguardian-sim = "apiguardian_sim.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["apiguardian_sim"]
+
+[tool.ruff]
+extend = "../backend/pyproject.toml"
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-p no:asyncio"
