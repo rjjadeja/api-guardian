@@ -150,14 +150,15 @@ class TrafficDrop:
         baseline: Baseline,
     ) -> bool:
         median = baseline.median
-        if median < d.DROP_MIN_MEDIAN:
+        if median < d.DROP_NEAR_TOTAL_MIN_MEDIAN:
             return False
         threshold = service.thresholds[self.type]
         sigma = sigma_count(median, baseline.mad)
         for index in range(self.consecutive):
             x = _requests(window, endpoint_id, index)
             z = robust_z(x, median, sigma)
-            clear = z <= -threshold * baseline.k and x <= d.DROP_SHARE * median
+            enough = median >= d.DROP_MIN_MEDIAN
+            clear = enough and z <= -threshold * baseline.k and x <= d.DROP_SHARE * median
             near_total = x <= d.DROP_NEAR_TOTAL_SHARE * median and z <= -d.DROP_NEAR_TOTAL_Z * threshold
             if not (clear or near_total):
                 return False

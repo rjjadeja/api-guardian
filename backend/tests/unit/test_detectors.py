@@ -20,6 +20,7 @@ from app.detection.types import (
 )
 from app.detection.wording import REVIEW, is_neutral
 
+from ..contract import evidence_columns
 from .builders import END, Scores, actor, base, context, endpoint, owners, route, traffic, window
 
 D = DetectionType
@@ -30,6 +31,7 @@ def run(type_: DetectionType, service: ServiceContext, data: RollupWindow) -> li
     detectors: Sequence[Detector] = [d for d in DETECTORS if d.type is type_]
     found = run_detectors(service, data, detectors)
     assert all(c.type is type_ and c.title.endswith(REVIEW) and is_neutral(c.title) for c in found)
+    assert all(set(row) == evidence_columns(type_) for c in found for row in c.rows)
     return found
 
 
@@ -96,8 +98,13 @@ class TestTrafficDrop:
         assert run(D.TRAFFIC_DROP, self.service, twice(requests=260)) == []
 
     def test_quiet_services_are_ignored(self) -> None:
-        service = context({("service", RATE): base(99)})
+        service = context({("service", RATE): base(49)})
         assert run(D.TRAFFIC_DROP, service, twice(requests=0)) == []
+
+    def test_at_night_only_a_near_total_loss_counts(self) -> None:
+        service = context({("service", RATE): base(60)})
+        assert run(D.TRAFFIC_DROP, service, twice(requests=15)) == []
+        assert [c.severity for c in run(D.TRAFFIC_DROP, service, twice(requests=2))] == [Severity.HIGH]
 
     def test_silent_endpoint_is_found_although_it_has_no_rows(self) -> None:
         service = context(
