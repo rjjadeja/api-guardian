@@ -236,14 +236,16 @@ export function createHandlers(world: World = createWorld()): HttpHandler[] {
       const from = Date.parse(query.get('from') ?? '') || now - 3_600_000;
       const step = Number(query.get('step') ?? 60);
       const endpoint = Number(query.get('endpoint')) || null;
-      const share = endpoint ? 0.2 : params.id === LEARNING_SERVICE_ID ? 0.05 : 1;
+      const share = endpoint ? 0.2 : params.id === LEARNING_SERVICE_ID ? 0.01 : 1;
       return HttpResponse.json({
         service_id: params.id,
         endpoint_id: endpoint,
         from: new Date(from).toISOString(),
         to: new Date(now).toISOString(),
         step,
-        points: service(params.id)?.first_event_at ? buildPoints(from, now, step, now, share) : [],
+        points: service(params.id)?.first_event_at
+          ? buildPoints(from, now, step, now, share, params.id !== SERVICE_ID)
+          : [],
       });
     }),
     http.get(url('/services/:id/stream'), ({ request }) => refuse(request) ?? mockStream(request)),

@@ -1001,13 +1001,14 @@ function buildRecommendations(
   ];
 }
 
-/** Traffic of the main service for any period, with the outage near the end. */
+/** Traffic for any period. Without `calm` it has the outage of the main service near the end. */
 export function buildPoints(
   from: number,
   to: number,
   stepSeconds: number,
   now: number,
   share = 1,
+  calm = false,
 ): MetricPoint[] {
   const step = stepSeconds * 1000;
   const onset = Math.floor(now / MINUTE) * MINUTE - OUTAGE_MINUTES * MINUTE;
@@ -1016,7 +1017,7 @@ export function buildPoints(
     const minutes = stepSeconds / 60;
     const dayShare = ((at / HOUR) % 24) / 24;
     const wave = 1 + 0.32 * Math.sin((dayShare - 0.3) * 2 * Math.PI);
-    const since = (at - onset) / MINUTE;
+    const since = calm ? -Infinity : (at - onset) / MINUTE;
     const slow = Math.min(1, Math.max(0, since / 5));
     const failing = Math.min(1, Math.max(0, (since - 9) / 4));
     const surge = since > -5 && since < 14 ? 1.45 : 1;
