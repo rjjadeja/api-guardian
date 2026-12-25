@@ -1,0 +1,13 @@
+*
+!backend
+!simulator
+**/.venv
+**/__pycache__
+**/.mypy_cache
+**/.pytest_cache
+**/.ruff_cache
+**/.env*
+**/.coverage
+backend/tests
+backend/evaluation-results
+simulator/tests
