@@ -42,6 +42,8 @@ jobs:
     env:
       DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/test
       REDIS_URL: redis://localhost:6379/0
+      JWT_SECRET: only-for-tests-and-not-a-secret-value
+      APP_ENCRYPTION_KEY: only-for-tests-and-not-a-secret-value
     defaults:
       run:
         working-directory: backend
