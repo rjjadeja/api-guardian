@@ -27,8 +27,15 @@ interface Props {
   onOpen: (detectionId: string) => void;
 }
 
+function offset(minutes: number): string {
+  if (minutes === 0) return 'start';
+  return `${minutes < 0 ? '−' : '+'}${Math.abs(minutes)} min`;
+}
+
 export function Timeline({ entries, highlighted, onHighlight, onOpen }: Props) {
-  const start = entries[0] ? Date.parse(entries[0].at) : 0;
+  // Counted from the first degradation, like the delays in the text of the entries.
+  const first = entries.find((entry) => entry.kind === 'FIRST_DEGRADATION') ?? entries[0];
+  const start = first ? Date.parse(first.at) : 0;
   return (
     <ol className="timeline">
       {entries.map((entry) => {
@@ -55,7 +62,7 @@ export function Timeline({ entries, highlighted, onHighlight, onOpen }: Props) {
               <time dateTime={entry.at} title={formatUtc(entry.at)}>
                 {formatTime(entry.at)}
               </time>
-              <span className="muted">{minutes === 0 ? 'start' : `+${minutes} min`}</span>
+              <span className="muted">{offset(minutes)}</span>
             </div>
             <span className="timeline__icon">
               <Icon size={13} aria-hidden />

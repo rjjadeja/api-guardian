@@ -135,3 +135,12 @@ export const detectorStateLabel: Record<Detector['state'], string> = {
   INSUFFICIENT_DATA: 'Needs more data',
   NOT_CONFIGURED: 'Not configured',
 };
+
+/** Turns the name of a metric into words. The unit is left out, because the value shows it. */
+export function metricLabel(metric: string): string {
+  return metric
+    .replace(/^ratio_(\dxx)$/, '$1 responses')
+    .replace(/_ms$/, '')
+    .replace(/_(\d+)m$/, ' in $1 min')
+    .replaceAll('_', ' ');
+}

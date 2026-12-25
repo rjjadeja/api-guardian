@@ -3,6 +3,7 @@ import type { Scenario } from '../api/types';
 import { matchLabel } from '../features/simulator/SimulatorPage';
 import { buildRun, createWorld } from '../mocks/world';
 import { formatExpected, formatMs, formatNumber, formatRatio, formatValue } from './format';
+import { metricLabel } from './labels';
 import { can, nextStatuses } from './permissions';
 
 describe('format', () => {
@@ -23,6 +24,14 @@ describe('format', () => {
     expect(formatExpected(5, null, 'count')).toBe('at least 5');
     expect(formatExpected(null, null, 'count')).toBeNull();
   });
+});
+
+it('turns the name of a metric into words', () => {
+  expect(['requests_5m', 'p95_ms', 'ratio_5xx'].map(metricLabel)).toEqual([
+    'requests in 5 min',
+    'p95',
+    '5xx responses',
+  ]);
 });
 
 describe('permissions', () => {

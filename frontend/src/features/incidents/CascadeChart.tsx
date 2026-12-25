@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import type { IncidentDetail } from '../../api/types';
 import { timeTicks } from '../../charts/ticks';
 import { detectorText, severityLabel } from '../../lib/labels';
@@ -91,8 +92,10 @@ function Bar({ bar, row, dimmed, onHighlight, onOpen }: BarProps) {
   const { label } = detectorText[detection.type];
   const name = detection.variant ? `${label} (${detection.variant})` : label;
   const severity = detection.severity.toLowerCase();
-  // The label starts at the bar and may run past its end, so it is never cut off by a short bar.
-  const nearEnd = left > 0.72;
+  // The label may run past the end of a short bar, so it is never cut off. It moves behind the
+  // mark of the detection when there is no room before it, and to the left near the end.
+  const delay = width > 0 ? Math.min(1, (detectedAt - left) / width) : 0;
+  const place = detectedAt > 0.85 ? 'end' : detectedAt - left < 0.12 ? 'after' : 'before';
   return (
     <button
       type="button"
@@ -115,7 +118,10 @@ function Bar({ bar, row, dimmed, onHighlight, onOpen }: BarProps) {
         onOpen(detection.id);
       }}
     >
-      <span className={nearEnd ? 'bar__label bar__label--end' : 'bar__label'}>
+      <span
+        style={{ '--delay': percent(delay) } as CSSProperties}
+        className={`bar__label bar__label--${place}`}
+      >
         <SeverityIcon severity={detection.severity} size={11} />
         {name}
       </span>
@@ -123,7 +129,7 @@ function Bar({ bar, row, dimmed, onHighlight, onOpen }: BarProps) {
         <span
           className="bar__detected"
           title={`Detected ${formatTime(detection.detected_at)}`}
-          style={{ left: percent(Math.min(1, (detectedAt - left) / width)) }}
+          style={{ left: percent(delay) }}
         />
       )}
     </button>

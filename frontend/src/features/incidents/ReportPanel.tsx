@@ -3,6 +3,7 @@ import { useMemo, type ReactNode } from 'react';
 import { useCreateReport } from '../../api/queries';
 import type { IncidentDetail, Report, ReportEvidence } from '../../api/types';
 import { formatExpected, formatValue } from '../../lib/format';
+import { metricLabel } from '../../lib/labels';
 import { formatDateTime, formatTime, formatUtc } from '../../lib/time';
 import { Button } from '../../ui/Button';
 import { SubjectLabel } from '../../ui/Marks';
@@ -189,7 +190,7 @@ function EvidenceCard({ item }: { item: ReportEvidence }) {
         <>
           <p className="small" title={item.text}>
             <strong>{formatValue(item.observed, item.unit)}</strong>{' '}
-            {item.metric && <span className="muted">{item.metric.replaceAll('_', ' ')}</span>}
+            {item.metric && <span className="muted">{metricLabel(item.metric)}</span>}
             {expected && <span className="muted">, usually {expected}</span>}
           </p>
           <RangeBar
