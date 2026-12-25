@@ -12,6 +12,19 @@ function cell(value: unknown): string {
   return JSON.stringify(value);
 }
 
+type Column = keyof Evidence['rows'][number];
+
+/** What a row is about comes first. The database does not keep the order of the columns. */
+const SUBJECTS: Column[] = ['actor', 'endpoint', 'feature'];
+
+function columnsOf(rows: Evidence['rows']): Column[] {
+  const names = [...new Set(rows.flatMap((row) => Object.keys(row) as Column[]))];
+  return [
+    ...SUBJECTS.filter((name) => names.includes(name)),
+    ...names.filter((name) => !SUBJECTS.includes(name)),
+  ];
+}
+
 const heading = (name: string) => {
   const words = name.replaceAll('_', ' ');
   return words.charAt(0).toUpperCase() + words.slice(1);
@@ -19,7 +32,7 @@ const heading = (name: string) => {
 
 /** The rows behind a value. Each detector stores other columns, so they come from the data. */
 export function EvidenceRows({ evidence }: { evidence: Evidence }) {
-  const columns = [...new Set(evidence.rows.flatMap((row) => Object.keys(row)))];
+  const columns = columnsOf(evidence.rows);
   return (
     <section className="stack-s">
       <h3>Data behind the last window, until {formatMoment(evidence.window_end)}</h3>

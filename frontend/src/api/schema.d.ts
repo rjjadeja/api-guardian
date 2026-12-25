@@ -975,7 +975,11 @@ export interface components {
             request_count: number;
             /** @description 5xx responses */
             error_count: number;
+            /** @description 4xx responses */
+            count_4xx: number;
+            p50_ms: number | null;
             p95_ms: number | null;
+            p99_ms: number | null;
         };
         StreamDetection: {
             /** @enum {string} */
@@ -1091,9 +1095,76 @@ export interface components {
             expected_high: number | null;
             score: number | null;
             /** @description Rollup rows or model features behind the value */
-            rows: {
-                [key: string]: unknown;
-            }[];
+            rows: components["schemas"]["EvidenceRow"][];
+        };
+        /**
+         * @description The columns depend on the detector. All counts belong to the window of the detection.
+         *
+         *     | Detector | Columns |
+         *     |---|---|
+         *     | `TRAFFIC_SPIKE` | `endpoint`, `request_count`, `count_5xx` |
+         *     | `TRAFFIC_DROP` | `endpoint`, `request_count`, `count_5xx` |
+         *     | `ERROR_SPIKE` | `endpoint`, `request_count`, `count_4xx`, `count_404`, `count_5xx` |
+         *     | `LATENCY_DRIFT` | `endpoint`, `request_count`, `p95_ms`, `p99_ms`, `max_ms` |
+         *     | `AUTH_FAILURE_BURST` | `actor`, `request_count`, `auth_failure_count`, `distinct_endpoints` |
+         *     | `DESTRUCTIVE_BURST` | `actor`, `request_count`, `write_count`, `delete_count`, `sensitive_delete_count`, `sensitive_write_count` |
+         *     | `CROSS_TENANT_ACCESS` | `actor`, `request_count`, `success_count`, `distinct_owners` |
+         *     | `ENUMERATION` | `actor`, `endpoint`, `request_count`, `distinct_resources`, `sequential_ratio`, `not_found_ratio` |
+         *     | `UNAUTHENTICATED_SUCCESS` | `endpoint`, `request_count`, `unauth_success_count`, `auth_expectation` |
+         *     | `NEW_ENDPOINT` | `endpoint`, `request_count`, `count_404`, `unauth_success_count` |
+         *     | `QUIET_ENDPOINT` | `endpoint`, `quiet_since`, `resumed_at`, `days_with_service_traffic` |
+         *     | `BEHAVIOURAL_OUTLIER` | `feature`, `value`, `usual`, `z` |
+         *
+         *     Traffic detections of the whole service list the busiest endpoints, up to 20. An outlier has one
+         *     row for each of the three features that stand out most.
+         */
+        EvidenceRow: {
+            /** @description Method and route */
+            endpoint?: string;
+            /** @description Client identifier or address */
+            actor?: string;
+            request_count?: number;
+            /** @description 2xx responses */
+            success_count?: number;
+            /** @description All 4xx responses, with 401 and 403 */
+            count_4xx?: number;
+            count_404?: number;
+            count_5xx?: number;
+            p95_ms?: number;
+            p99_ms?: number;
+            max_ms?: number;
+            auth_failure_count?: number;
+            /** @description 2xx responses to requests without credentials */
+            unauth_success_count?: number;
+            /** @enum {string} */
+            auth_expectation?: "REQUIRED" | "OPEN" | "UNKNOWN";
+            /** @description POST, PUT, PATCH and DELETE requests */
+            write_count?: number;
+            delete_count?: number;
+            /** @description Writes to sensitive endpoints */
+            sensitive_write_count?: number;
+            /** @description Deletions on sensitive endpoints */
+            sensitive_delete_count?: number;
+            distinct_endpoints?: number;
+            distinct_owners?: number;
+            distinct_resources?: number;
+            /** @description Share of neighbouring identifiers */
+            sequential_ratio?: number;
+            /** @description Share of 404 responses */
+            not_found_ratio?: number;
+            /** Format: date-time */
+            quiet_since?: string;
+            /** Format: date-time */
+            resumed_at?: string;
+            /** @description Days in the silence with traffic elsewhere */
+            days_with_service_traffic?: number;
+            /** @description Name of the model feature */
+            feature?: string;
+            value?: number;
+            /** @description Median of the training data */
+            usual?: number;
+            /** @description Robust distance from the usual value */
+            z?: number;
         };
         DetectionDetail: components["schemas"]["Detection"] & {
             /** @description Display name */
@@ -1275,6 +1346,7 @@ export interface components {
             variant: string;
             /** @enum {string} */
             subject_kind: "SERVICE" | "ENDPOINT" | "CLIENT" | "IP";
+            /** @description Label or key of the subject as in detections: method and route of an endpoint, the client identifier, the address, or an empty text for the whole service */
             subject: string;
             /** Format: date-time */
             start?: string;
@@ -2128,7 +2200,7 @@ export interface operations {
                      *
                      *     id: 1768471260000-0
                      *     event: metrics
-                     *     data: {"minute":"2026-01-15T10:00:00Z","request_count":118,"error_count":2,"p95_ms":212.4}
+                     *     data: {"minute":"2026-01-15T10:00:00Z","request_count":118,"error_count":2,"count_4xx":5,"p50_ms":48.1,"p95_ms":212.4,"p99_ms":390.7}
                      *
                      *     : ping
                      */

@@ -510,7 +510,10 @@ function mockStream(request: Request) {
           minute: point.ts,
           request_count: Math.round(point.request_count * ((now % 60_000) / 60_000)),
           error_count: Math.round(point.count_5xx * ((now % 60_000) / 60_000)),
+          count_4xx: Math.round(point.count_4xx * ((now % 60_000) / 60_000)),
+          p50_ms: point.p50_ms,
           p95_ms: point.p95_ms,
+          p99_ms: point.p99_ms,
         };
         controller.enqueue(
           encoder.encode(`id: ${now}-0\nevent: metrics\ndata: ${JSON.stringify(data)}\n\n`),

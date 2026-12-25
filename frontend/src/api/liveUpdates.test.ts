@@ -10,10 +10,13 @@ const update = (minute: string) => ({
   minute,
   request_count: 999,
   error_count: 9,
+  count_4xx: 7,
+  p50_ms: 45,
   p95_ms: 321,
+  p99_ms: 654,
 });
 
-it('updates the running minute in place and keeps the other figures', () => {
+it('updates the running minute in place and keeps the figures that are not in the message', () => {
   const last = points.at(-1);
   const merged = mergeMinute(points, update('2026-01-05T12:00:00Z'));
   expect(merged).toHaveLength(points.length);
@@ -21,12 +24,17 @@ it('updates the running minute in place and keeps the other figures', () => {
     request_count: 999,
     count_5xx: 9,
     p95_ms: 321,
-    count_4xx: last?.count_4xx,
+    count_4xx: 7,
+    p50_ms: 45,
+    p99_ms: 654,
+    auth_failure_count: last?.auth_failure_count,
   });
 });
 
 it('adds a new minute and ignores one that is too old', () => {
-  expect(mergeMinute(points, update('2026-01-05T12:01:00Z'))).toHaveLength(points.length + 1);
+  const merged = mergeMinute(points, update('2026-01-05T12:01:00Z'));
+  expect(merged).toHaveLength(points.length + 1);
+  expect(merged.at(-1)).toMatchObject({ count_2xx: 983, count_4xx: 7, count_5xx: 9 });
   expect(mergeMinute(points, update('2026-01-05T11:00:00Z'))).toBe(points);
 });
 

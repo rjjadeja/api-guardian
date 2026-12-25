@@ -80,8 +80,11 @@ export function mergeMinute(points: MetricPoint[], update: StreamMetrics): Metri
   const minute = Date.parse(update.minute);
   const known = {
     request_count: update.request_count,
+    count_4xx: update.count_4xx,
     count_5xx: update.error_count,
+    p50_ms: update.p50_ms,
     p95_ms: update.p95_ms,
+    p99_ms: update.p99_ms,
   };
   const index = points.findLastIndex((point) => Date.parse(point.ts) === minute);
   if (index >= 0) {
@@ -92,12 +95,9 @@ export function mergeMinute(points: MetricPoint[], update: StreamMetrics): Metri
   const added: MetricPoint = {
     ts: update.minute,
     covered: true,
-    count_2xx: update.request_count - update.error_count,
+    count_2xx: update.request_count - update.error_count - update.count_4xx,
     count_3xx: 0,
-    count_4xx: 0,
     auth_failure_count: 0,
-    p50_ms: null,
-    p99_ms: null,
     ...known,
   };
   return [...points, added];
