@@ -12,9 +12,13 @@ interface Snippet {
   hook: string;
 }
 
+const NODE_SDK =
+  'npm install https://github.com/rjjadeja/api-guardian/releases/download/node-v1.0.0/api-guardian-node-1.0.0.tgz';
+
 export const snippets: Record<Framework, Snippet> = {
   fastapi: {
-    install: 'pip install ./sdk/python',
+    install:
+      'pip install "git+https://github.com/rjjadeja/api-guardian.git#subdirectory=sdk/python"',
     file: 'main.py',
     code: `from apiguardian import GuardianMiddleware
 
@@ -25,7 +29,7 @@ app.add_middleware(
     hook: 'client_id',
   },
   express: {
-    install: 'npm install ./sdk/node',
+    install: NODE_SDK,
     file: 'server.js',
     code: `const { guardian } = require('@api-guardian/node');
 
@@ -33,7 +37,7 @@ app.use(guardian({ clientId: (req) => req.user?.id }));`,
     hook: 'clientId',
   },
   nestjs: {
-    install: 'npm install ./sdk/node',
+    install: NODE_SDK,
     file: 'main.ts',
     code: `import { guardian } from '@api-guardian/node';
 

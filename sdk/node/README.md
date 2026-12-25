@@ -4,10 +4,10 @@ Middleware for Express 4 and 5, which also works in NestJS on Express. It report
 
 ## Quick start
 
-The package is not published to npm. Install it from a checkout of this repository:
+The package is not published to npm. Install the release from GitHub:
 
 ```bash
-npm install ./sdk/node
+npm install https://github.com/rjjadeja/api-guardian/releases/download/node-v1.0.0/api-guardian-node-1.0.0.tgz
 ```
 
 Add the middleware before your routes:
