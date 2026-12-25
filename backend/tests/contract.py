@@ -13,7 +13,7 @@ from jsonschema import Draft202012Validator, FormatChecker
 from referencing import Registry, Resource
 from referencing.jsonschema import DRAFT202012
 
-PATH = Path(__file__).resolve().parents[3] / "docs" / "api" / "openapi.yaml"
+PATH = Path(__file__).resolve().parents[2] / "docs" / "api" / "openapi.yaml"
 METHODS = {"get", "post", "patch", "put", "delete"}
 
 
@@ -105,3 +105,15 @@ async def check_response(response: httpx.Response) -> None:
     if schema is not None:
         await response.aread()
         validate(schema, response.json())
+
+
+@lru_cache(maxsize=1)
+def _evidence_table() -> dict[str, set[str]]:
+    description = document()["components"]["schemas"]["EvidenceRow"]["description"]
+    rows = [re.findall(r"`(\w+)`", line) for line in description.splitlines() if line.startswith("| `")]
+    return {names[0]: set(names[1:]) for names in rows}
+
+
+def evidence_columns(detector: str) -> set[str]:
+    """Documented columns of the evidence rows of a detector."""
+    return _evidence_table()[detector]

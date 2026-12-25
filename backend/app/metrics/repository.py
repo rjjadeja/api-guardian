@@ -119,6 +119,7 @@ async def newest_minute(conn: Conn, service_id: UUID) -> Row | None:
         conn,
         f"""
         SELECT m.minute, sum(m.request_count)::int AS request_count, sum(m.count_5xx)::int AS error_count,
+               sum(m.count_4xx)::int AS count_4xx,
                max(m.latency_max_ms)::float8 AS latency_max_ms, {HIST_SUM} AS latency_hist
         FROM metric_minute m
         WHERE m.service_id = :service_id

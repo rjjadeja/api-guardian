@@ -62,7 +62,8 @@ class StreamPublisher:
             "minute": row["minute"],
             "request_count": row["request_count"],
             "error_count": row["error_count"],
-            "p95_ms": percentiles(row["latency_hist"], row["latency_max_ms"]).p95_ms,
+            "count_4xx": row["count_4xx"],
+            **percentiles(row["latency_hist"], row["latency_max_ms"]).model_dump(),
         }
         await self._send(service_id, "metrics", data)
 

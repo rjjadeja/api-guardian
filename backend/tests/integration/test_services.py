@@ -12,8 +12,8 @@ from app.core.clock import MINUTE, FrozenClock
 from app.detection.runner import DetectionRunner
 from app.metrics.rollup import record_platform_minutes, rollup_dirty
 
+from ..contract import document, operations, parameters
 from .conftest import START, Account, Api, Rows, Service, batch, event
-from .contract import document, operations, parameters
 from .helpers import auth_burst, evaluate
 
 

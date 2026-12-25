@@ -22,12 +22,12 @@ from alembic.config import Config
 from app.context import AppContext
 from app.core.clock import FrozenClock
 from app.core.db import execute, fetch_all, fetch_one
-from app.core.settings import Settings
+from app.core.settings import Settings, get_settings
 from app.ingestion.persist import BatchStore
 from app.ingestion.schemas import QueuedBatch
 from app.main import create_app
 
-from .contract import check_response
+from ..contract import check_response
 
 
 def _server(variable: str, default: str) -> str:
@@ -58,6 +58,7 @@ def database_url() -> str:
     asyncio.run(_recreate_database())
     url = f"{SERVER}/{DATABASE}"
     os.environ["DATABASE_URL"] = os.environ["DATABASE_URL_DIRECT"] = url
+    get_settings.cache_clear()  # importing the tasks has read the settings before
     config = Config(BACKEND / "alembic.ini")
     config.set_main_option("script_location", str(BACKEND / "migrations"))
     command.upgrade(config, "head")

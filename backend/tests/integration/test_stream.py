@@ -19,6 +19,7 @@ from app.core.redis import stream_key
 from app.stream.hub import MAX_PER_USER, QUEUE_SIZE, StreamHub
 from app.stream.publisher import StreamPublisher
 
+from ..contract import validate
 from .conftest import START, Account, Api, Service, batch, event
 from .helpers import auth_burst, evaluate
 
@@ -76,7 +77,9 @@ async def test_the_worker_reaches_the_dashboard(
     assert found["detection"]["action"] == "created"
     assert found["detection"]["detection"]["type"] == "AUTH_FAILURE_BURST"
     assert found["incident"]["action"] == "opened"
-    assert found["metrics"]["request_count"] == 60
+    assert found["metrics"]["request_count"] == found["metrics"]["count_4xx"] == 60
+    for name, data in found.items():
+        validate({"$ref": f"#/components/schemas/Stream{name.capitalize()}"}, data)
     assert messages[-1]["event"] == "bye"
     assert messages[-1]["data"] == {"reason": "shutdown"}
 

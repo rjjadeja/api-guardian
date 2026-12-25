@@ -637,7 +637,7 @@ Subjects below the minimum get no recommendation; the response lists endpoints a
 
 | Event | Data | When |
 |---|---|---|
-| `metrics` | `{minute, request_count, error_count, p95_ms}` for the newest complete or running minute | after each rollup |
+| `metrics` | `{minute, request_count, error_count, count_4xx, p50_ms, p95_ms, p99_ms}` for the newest complete or running minute | after each rollup |
 | `detection` | `{action: created, updated or resolved; detection}` in summary form | after commit |
 | `incident` | `{action: opened, updated or closed; incident}` in summary form | after commit |
 | `status` | `{learning, state}` | on change |
@@ -697,14 +697,14 @@ app.use(guardian({ clientId: (req) => req.user?.id }));
 | `authenticated` hook | | see below |
 | `credential_cookies` / `credentialCookies` | | none |
 | `exclude_routes` / `excludeRoutes` | | none |
-| `queue_size` / `queueSize` | | 10,000 events, oldest dropped |
+| `queue_size` / `queueSize` | | 10,000 events including the batch in flight, oldest dropped |
 | `batch_size` / `batchSize` | | 200 events (maximum 500) |
 | `flush_interval` / `flushIntervalMs` | | 5 s |
 | `timeout` / `timeoutMs` | | 3 s for a whole request |
 
 **Capture.** Runs after the response has finished, inside a guard that catches everything. Hooks receive the request after the application handled it; a hook that throws yields null. `OPTIONS` requests, `text/event-stream` responses and WebSockets are skipped. If the application raises, the event has status 500 and the exception continues unchanged.
 
-- `route`: Python uses `scope["route"].path`, and for plain Starlette matches the scope against `app.routes`; mount paths are prepended. Node uses `req.baseUrl + req.route.path` with `:name` rewritten to `{name}`. Regular expression routes and unmatched requests give `__unmatched__`. The raw path is never sent.
+- `route`: Python uses `scope["route"].path`, and for plain Starlette matches the scope against `app.routes`; mount paths are prepended. FastAPI reports the route of an included router without the prefix, so the SDK rebuilds the full template. Node uses `req.baseUrl + req.route.path` with `:name` rewritten to `{name}`. `req.baseUrl` holds the real values of a mount path with parameters, so such mounts are rebuilt as templates; where that is not possible the route is `__unmatched__`. Regular expression routes and unmatched requests give `__unmatched__` as well. The raw path is never sent.
 - `credentials_present`: an `Authorization` or `X-API-Key` header, or a cookie named in the options, exists. Only presence is read.
 - `authenticated`: the hook if given; else null without credentials, false for status 401, true otherwise.
 - `client_id`, `owner_id`: the first 16 hexadecimal characters of HMAC-SHA256(`hash_salt`, value). Without a configured salt, `hash_salt` is the lower case hexadecimal HMAC-SHA256(full ingestion key, `api-guardian/pseudonym/v1`). The platform stores only a hash of that key, so stored pseudonyms cannot be tested against guesses with the database alone. This is still pseudonymisation: whoever knows the salt or the full key can test guesses. Replacing the ingestion key changes every pseudonym, and so restarts client histories, unless a private salt is configured; the documentation recommends one for production. The owner id is always hashed. Without hashing, a value that does not match the pattern in section 3 is hashed anyway.
@@ -714,10 +714,10 @@ app.use(guardian({ clientId: (req) => req.user?.id }));
 **Delivery.** One background sender, one batch in flight.
 
 - Flush when `batch_size` events wait or after `flush_interval`. Bodies above 1 KB are gzip compressed.
-- 202: done. Timeout, network error, 429, 500, 502, 503, 504: retry the same batch with the same `batch_id`, waiting a random time between 0 and `min(60 s, 1 s * 2^attempt)`, or `Retry-After` plus up to 1 s of jitter if longer. After 8 attempts the batch is dropped and counted.
+- 202: done. Timeout, network error, 429, 500, 502, 503, 504: retry the same batch with the same `batch_id`, waiting a random time between 0 and `min(60 s, 1 s * 2^attempt)`, or `Retry-After`, capped at 5 minutes, plus up to 1 s of jitter if longer. Redirects are not followed, because the key would go to another address. After 8 attempts the batch is dropped and counted.
 - 401 and 403: drop the batch, discard new events for 5 minutes, log once. 413: split in half and send with new ids; a single event is dropped. Other 4xx: drop.
 - At most one warning per minute, never with event content. `stats()` returns `captured`, `sent`, `dropped`, `queued`.
-- Shutdown: one final flush of at most 2 seconds. The Node timer is unreferenced and the Python thread is a daemon, so the SDK never keeps a process alive. The sender starts with the first event, per process id, so forking servers work.
+- Shutdown: one final flush of at most 2 seconds. The Node timer is unreferenced and the Python thread is a daemon, so the SDK never keeps a process alive. A signal or `process.exit()` ends Node without the final flush, so an application that needs it awaits `shutdown()` in its signal handler. The sender starts with the first event, per process id, so forking servers work.
 
 ## 18. Simulator
 
