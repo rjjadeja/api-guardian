@@ -163,6 +163,12 @@ export function matchLabel(
   );
 }
 
+/** The incident of what this run was expected to cause, never one that an earlier run left behind. */
+export function incidentOfRun(run: ScenarioRun, detections: Detection[]): string | undefined {
+  const matches = run.expected.map((label) => matchLabel(label, detections));
+  return matches.find((detection) => detection?.incident_id)?.incident_id ?? undefined;
+}
+
 function RunPanel({ run, title }: { run: ScenarioRun; title?: string }) {
   const params = useQueryParams();
   const cancel = useCancelRun();
@@ -186,7 +192,7 @@ function RunPanel({ run, title }: { run: ScenarioRun; title?: string }) {
   const recent = (detections.data?.items ?? []).filter(
     (detection) => Date.parse(detection.last_window_end) >= start,
   );
-  const incidentId = recent.find((detection) => detection.incident_id)?.incident_id;
+  const incidentId = incidentOfRun(run, recent);
 
   return (
     <Panel

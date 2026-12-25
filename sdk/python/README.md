@@ -4,10 +4,10 @@ ASGI middleware for FastAPI and Starlette. It reports metadata of each request t
 
 ## Quick start
 
-The package is not published to PyPI. Install it from a checkout of this repository:
+The package is not published to PyPI. Install it from GitHub:
 
 ```bash
-pip install ./sdk/python
+pip install "git+https://github.com/rjjadeja/api-guardian.git#subdirectory=sdk/python"
 ```
 
 Add the middleware:

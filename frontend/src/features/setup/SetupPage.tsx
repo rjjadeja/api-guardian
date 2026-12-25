@@ -48,7 +48,9 @@ export function SetupPage() {
         <ol className="steps">
           <li>
             <h3>Install the SDK</h3>
-            <p className="muted small">From a checkout of the API Guardian repository.</p>
+            <p className="muted small">
+              Installed from GitHub. The SDK has no dependencies of its own.
+            </p>
             <CodeBlock label="Install command" code={snippet.install} />
           </li>
           <li>

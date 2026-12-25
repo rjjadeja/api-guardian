@@ -1,0 +1,85 @@
+# Hosting on Render. The database is a Neon PostgreSQL project in the same region.
+# Values marked "sync: false" are entered in the Render dashboard and never stored here.
+services:
+  # The queue only holds work in progress, so it does not need to survive a restart.
+  - type: keyvalue
+    name: api-guardian-queue
+    plan: free
+    region: singapore
+    maxmemoryPolicy: noeviction
+    ipAllowList: []
+
+  - type: web
+    name: api-guardian-api
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    autoDeployTrigger: "off"
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: api-guardian-queue
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: APP_ENCRYPTION_KEY
+        generateValue: true
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false
+      - key: CLIENT_IP_HEADER
+        value: CF-Connecting-IP
+      - key: DEMO_MODE
+        value: "true"
+      - key: DEMO_EMAIL
+        value: demo@example.com
+      # Public on purpose: the website offers the demo account to every visitor.
+      - key: DEMO_PASSWORD
+        value: demo-api-guardian
+      # Optional: a second demo service that gets the traffic of a real application.
+      - key: DEMO_PARTNER_NAME
+        sync: false
+      - key: DEMO_PARTNER_KEY
+        sync: false
+      - key: LLM_PROVIDER
+        value: gemini
+      - key: LLM_API_KEY
+        sync: false
+
+  - type: web
+    name: api-guardian
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    autoDeployTrigger: "off"
+    envVars:
+      - key: VITE_API_URL
+        sync: false
+      - key: VITE_DEMO_EMAIL
+        value: demo@example.com
+      - key: VITE_DEMO_PASSWORD
+        value: demo-api-guardian
+      - key: NODE_VERSION
+        value: "26"
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    headers:
+      - path: /*
+        name: Content-Security-Policy
+        value: frame-ancestors 'none'
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: no-referrer
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable

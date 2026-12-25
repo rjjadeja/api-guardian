@@ -15,6 +15,7 @@ from app.context import AppContext
 from app.core.clock import MINUTE, FrozenClock
 from app.core.db import execute, fetch_value
 from app.core.redis import DEMO_ACTIVE_KEY
+from app.core.security import new_ingest_key, new_public_ref
 from app.demo import traffic
 from app.demo.constants import SERVICE_ID
 from app.demo.reset import reset
@@ -23,7 +24,7 @@ from app.detection.runner import DetectionRunner
 from app.ingestion.persist import BatchStore
 from app.metrics.rollup import record_platform_minutes, rollup_dirty
 
-from .conftest import PASSWORD, START, Account, Api, make_settings, run_sql, running_api
+from .conftest import PASSWORD, START, Account, Api, batch, event, make_settings, run_sql, running_api
 
 TICK = timedelta(seconds=30)
 TARGET = timedelta(minutes=3)
@@ -140,6 +141,24 @@ async def test_seeding_again_changes_nothing(demo: Demo) -> None:
     before = await count()
     await ensure_workspace(demo.ctx)
     assert await count() == before
+
+
+async def test_a_real_application_can_report_to_the_demo(demo: Demo, database_url: str) -> None:
+    key = new_ingest_key(new_public_ref())
+    settings = make_settings(database_url, demo_partner_name="Parcel API", demo_partner_key=key)
+    ctx = AppContext.create(settings, demo.clock, pool_size=1, max_overflow=0)
+    for _ in range(2):
+        await ensure_workspace(ctx)
+    await ctx.close()
+    answer = await demo.api.client.post(
+        "/api/v1/ingest",
+        json=batch([event(demo.clock.now())], demo.clock.now()),
+        headers={"X-Ingest-Key": key},
+    )
+    assert answer.status_code == 202, answer.text
+    services = (await demo.visitor.get("/services")).json()["items"]
+    assert {item["name"] for item in services} == {"Invoicing API", "Parcel API"}
+    await run_sql(demo.ctx, "DELETE FROM service WHERE name = 'Parcel API'")
 
 
 async def test_only_the_demo_can_run_scenarios(demo: Demo) -> None:

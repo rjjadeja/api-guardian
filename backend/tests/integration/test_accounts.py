@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import asyncio
 from datetime import timedelta
 
 import pytest
 
+from app.context import AppContext
 from app.core.clock import FrozenClock
 
 from .conftest import PASSWORD, Account, Api
@@ -135,3 +137,8 @@ class TestRoles:
 async def test_workspace_can_be_renamed(owner: Account) -> None:
     assert (await owner.patch("/tenant", {"name": " New name "})).json()["name"] == "New name"
     assert (await owner.get("/me")).json()["tenant"]["name"] == "New name"
+
+
+async def test_a_burst_gets_no_extra_attempts(ctx: AppContext) -> None:
+    results = await asyncio.gather(*(ctx.counter.hit("burst", 10) for _ in range(60)))
+    assert sum(result.allowed for result in results) == 10

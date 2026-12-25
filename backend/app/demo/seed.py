@@ -19,6 +19,7 @@ from app.core.settings import Settings, get_settings
 from app.demo.constants import (
     LIVE_SERVICE_ID,
     LIVE_SERVICE_NAME,
+    PARTNER_SERVICE_ID,
     SERVICE_ID,
     SERVICE_NAME,
     TENANT_ID,
@@ -42,15 +43,16 @@ async def _ensure_service(conn: Conn, service_id: UUID, name: str, public_ref: s
     )
 
 
-async def _ensure_live_service(conn: Conn, key: str) -> None:
-    """A second service that receives the traffic of a separate simulator over HTTP."""
+async def _ensure_live_service(conn: Conn, service_id: UUID, name: str, key_name: str, key: str) -> None:
+    """A service that receives its traffic over HTTP, from a separate simulator or an application."""
     _, public_ref, _ = key.split("_", 2)
-    await _ensure_service(conn, LIVE_SERVICE_ID, LIVE_SERVICE_NAME, public_ref)
+    await _ensure_service(conn, service_id, name, public_ref)
     await execute(
         conn,
         """INSERT INTO ingest_key (service_id, name, key_hash, display_prefix)
-           VALUES (:service_id, 'Simulator', :hash, :prefix) ON CONFLICT (key_hash) DO NOTHING""",
-        service_id=LIVE_SERVICE_ID,
+           VALUES (:service_id, :name, :hash, :prefix) ON CONFLICT (key_hash) DO NOTHING""",
+        service_id=service_id,
+        name=key_name,
         hash=sha256(key),
         prefix=display_prefix(key),
     )
@@ -87,7 +89,11 @@ async def ensure_workspace(ctx: AppContext) -> None:
         )
         await _ensure_service(conn, SERVICE_ID, SERVICE_NAME, new_public_ref())
         if settings.simulator_ingest_key is not None:
-            await _ensure_live_service(conn, settings.simulator_ingest_key.get_secret_value())
+            key = settings.simulator_ingest_key.get_secret_value()
+            await _ensure_live_service(conn, LIVE_SERVICE_ID, LIVE_SERVICE_NAME, "Simulator", key)
+        if settings.demo_partner_name is not None and settings.demo_partner_key is not None:
+            name, key = settings.demo_partner_name, settings.demo_partner_key.get_secret_value()
+            await _ensure_live_service(conn, PARTNER_SERVICE_ID, name, name, key)
 
 
 async def seed(settings: Settings, *, force: bool) -> str:

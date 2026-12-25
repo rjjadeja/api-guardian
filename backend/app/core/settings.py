@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from functools import lru_cache
 from typing import Annotated, Literal, Self
 
@@ -16,8 +17,11 @@ def _blank_to_none(value: object) -> object:
 type Optional[T] = Annotated[T | None, BeforeValidator(_blank_to_none)]
 
 
+_INGEST_KEY = re.compile(r"agk_[a-z0-9]{12}_[\w-]{32,}")
+
+
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=None, extra="ignore", frozen=True)
+    model_config = SettingsConfigDict(env_file=None, extra="ignore", frozen=True, hide_input_in_errors=True)
 
     database_url: SecretStr
     database_url_direct: Optional[SecretStr] = None
@@ -31,6 +35,9 @@ class Settings(BaseSettings):
     demo_email: str = "demo@example.com"
     demo_password: Optional[SecretStr] = None
     simulator_ingest_key: Optional[SecretStr] = None
+    # A real application that reports to the demo workspace.
+    demo_partner_name: Optional[str] = None
+    demo_partner_key: Optional[SecretStr] = None
 
     llm_provider: Literal["gemini", "groq", "ollama"] = "gemini"
     llm_api_key: Optional[SecretStr] = None
@@ -59,6 +66,11 @@ class Settings(BaseSettings):
     def _demo_needs_password(self) -> Self:
         if self.demo_mode and self.demo_password is None:
             raise ValueError("DEMO_PASSWORD is required when DEMO_MODE is enabled")
+        if (self.demo_partner_name is None) != (self.demo_partner_key is None):
+            raise ValueError("DEMO_PARTNER_NAME and DEMO_PARTNER_KEY belong together")
+        key = self.demo_partner_key
+        if key is not None and not _INGEST_KEY.fullmatch(key.get_secret_value()):
+            raise ValueError("DEMO_PARTNER_KEY does not look like an ingestion key")
         return self
 
     @property
