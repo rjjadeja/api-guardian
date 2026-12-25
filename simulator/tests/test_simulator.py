@@ -9,6 +9,7 @@ from datetime import UTC, datetime, timedelta
 
 import numpy as np
 import pytest
+
 from apiguardian_sim.cli import main
 from apiguardian_sim.events import from_us, iter_events, to_us
 from apiguardian_sim.live import LiveSender, RejectedError, http_post
