@@ -25,12 +25,17 @@ test('a new workspace creates a service and receives its first event', async ({
   await form.getByRole('button', { name: 'Create key' }).click();
   await expect(page.getByText('Copy the key now')).toBeVisible();
   await expect(page.getByText('Waiting for the first event')).toBeAttached();
-  const key = (await page.getByText(/^agk_[a-z0-9]{12}_[\w-]{43}$/).first().innerText()).trim();
+  const key = (
+    await page
+      .getByText(/^agk_[a-z0-9]{12}_[\w-]{43}$/)
+      .first()
+      .innerText()
+  ).trim();
 
   const ingest = `${process.env.API_URL ?? 'http://localhost:8083'}/api/v1/ingest`;
-  const send = (authorization: string) =>
+  const send = (key: string) =>
     request.post(ingest, {
-      headers: { authorization },
+      headers: { 'X-Ingest-Key': key },
       data: {
         batch_id: crypto.randomUUID(),
         sent_at: new Date().toISOString(),
@@ -47,8 +52,8 @@ test('a new workspace creates a service and receives its first event', async ({
         ],
       },
     });
-  expect((await send(`Bearer ${key}x`)).status()).toBe(401);
-  expect((await send(`Bearer ${key}`)).status()).toBe(202);
+  expect((await send(`${key}x`)).status()).toBe(401);
+  expect((await send(key)).status()).toBe(202);
 
   await page.reload();
   await expect(page.getByText(/First event received/)).toBeVisible({ timeout: 60_000 });

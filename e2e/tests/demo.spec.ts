@@ -51,7 +51,11 @@ test('an outage becomes an incident with a timeline and a report', async ({ page
 
 test('the demo shows endpoints and recommended limits', async ({ page }) => {
   await openDemo(page);
-  await page.getByRole('main').getByRole('link').first().click();
+  await page
+    .getByRole('main')
+    .getByRole('link', { name: 'Invoicing API', exact: true })
+    .first()
+    .click();
   await page.getByRole('link', { name: 'Endpoints' }).click();
   await expect(page.getByRole('row').nth(3)).toBeVisible();
   await page.getByRole('link', { name: 'Rate limits' }).click();
