@@ -24,20 +24,21 @@ class AuthFailureBurst:
 
     def run(self, service: ServiceContext, window: RollupWindow) -> list[Candidate]:
         threshold = service.thresholds[self.type]
-        many = [
-            actor
-            for actor in window.actors_5m[0].values()
-            if actor.auth_failure_count >= threshold
-            and actor.auth_failure_count >= d.AUTH_MIN_SHARE * actor.request_count
-        ]
+        many = [actor for actor in window.actors_5m[0].values() if actor.auth_failure_count >= threshold]
         clients = [actor for actor in many if actor.kind is SubjectKind.CLIENT]
-        found = [self._report(service, actor) for actor in clients if not self._is_usual_for(service, actor)]
-        # The failures of a client also count for its address. They are judged once, with the history
-        # of the client, whether or not that led to a detection.
+        found = [
+            self._report(service, actor)
+            for actor in clients
+            if _mostly_failing(actor) and not self._is_usual_for(service, actor)
+        ]
+        # The failures of a client also count for its address, but its other requests do not. So they are
+        # judged once, with the requests and the history of the client, whatever the result was.
         found += [
             self._report(service, actor)
             for actor in many
-            if actor.kind is SubjectKind.IP and not any(_same_burst(actor, client) for client in clients)
+            if actor.kind is SubjectKind.IP
+            and _mostly_failing(actor)
+            and not any(_same_burst(actor, client) for client in clients)
         ]
         return sorted(found, key=lambda c: (-c.observed, c.subject_kind, c.subject_key))
 
@@ -73,6 +74,10 @@ class AuthFailureBurst:
                 },
             ),
         )
+
+
+def _mostly_failing(actor: ActorWindow) -> bool:
+    return actor.auth_failure_count >= d.AUTH_MIN_SHARE * actor.request_count
 
 
 def _same_burst(first: ActorWindow, second: ActorWindow) -> bool:

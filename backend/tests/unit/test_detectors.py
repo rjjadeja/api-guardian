@@ -185,7 +185,9 @@ class TestAuthFailureBurst:
         assert [(c.subject_kind, c.severity) for c in found] == [(SubjectKind.IP, Severity.HIGH)]
 
     def test_mostly_successful_client_is_ignored(self) -> None:
-        data = window(actors=[[actor(request_count=100, auth_failure_count=40)]])
+        # The address row holds only the failures of clients that are known by a key.
+        address = actor("203.0.113.9", SubjectKind.IP, request_count=40, auth_failure_count=40)
+        data = window(actors=[[actor(request_count=100, auth_failure_count=40), address]])
         assert run(D.AUTH_FAILURE_BURST, context(), data) == []
 
     def test_known_expired_key_is_ignored_together_with_its_address(self) -> None:
