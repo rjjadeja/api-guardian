@@ -14,6 +14,10 @@ import {
 } from '../mocks/world';
 import { renderApp } from './render';
 
+// Screens load these on demand. Loading them here keeps that time out of the first test.
+import '../charts/EvidenceChart';
+import '../features/health/HealthPage';
+
 const world = createWorld();
 const detection = world.detections[0];
 if (!detection) throw new Error('missing detection');
