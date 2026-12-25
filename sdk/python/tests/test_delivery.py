@@ -7,6 +7,7 @@ import logging
 import subprocess
 import sys
 import textwrap
+import threading
 import time
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -231,9 +232,14 @@ def test_shutdown_is_limited_to_two_seconds(collector: Collector, mode: str) -> 
     assert time.monotonic() - started < 2.5
 
 
-def test_a_forked_child_starts_with_an_empty_queue(collector: Collector) -> None:
+def test_a_forked_child_starts_with_an_empty_queue(
+    collector: Collector, monkeypatch: pytest.MonkeyPatch
+) -> None:
     client = make(collector.url, flush_interval=60)
-    fill(client, 5)
+    with monkeypatch.context() as parent:
+        # Threads of the parent do not exist in the child.
+        parent.setattr(threading.Thread, "start", lambda _: None)
+        fill(client, 5)
     client_module._after_fork()
     assert client.stats() == {"captured": 0, "sent": 0, "dropped": 0, "queued": 0}
     fill(client, 1)
