@@ -1,7 +1,7 @@
+import { lazy, Suspense } from 'react';
 import { Link } from 'react-router';
 import { useDetection } from '../../api/queries';
 import type { DetectionDetail } from '../../api/types';
-import { EvidenceChart } from '../../charts/EvidenceChart';
 import { formatExpected, formatNumber, formatValue } from '../../lib/format';
 import { baselineLabel, detectorText } from '../../lib/labels';
 import { between, formatDuration } from '../../lib/time';
@@ -9,9 +9,13 @@ import { useQueryParams } from '../../lib/useQueryParams';
 import { Dialog } from '../../ui/Dialog';
 import { Moment, SeverityMark, StatusTag, SubjectLabel } from '../../ui/Marks';
 import { RangeBar } from '../../ui/RangeBar';
-import { QueryView } from '../../ui/States';
+import { QueryView, Skeleton } from '../../ui/States';
 import { EvidenceRows } from './EvidenceRows';
 import { TriageForm } from './TriageForm';
+
+const EvidenceChart = lazy(() =>
+  import('../../charts/EvidenceChart').then((module) => ({ default: module.EvidenceChart })),
+);
 
 /** Shows the detection named in the address, on whichever screen that is. */
 export function DetectionDrawer() {
@@ -79,7 +83,11 @@ function DetectionView({ detection }: { detection: DetectionDetail }) {
         />
       </div>
 
-      {detection.evidence.length > 1 && <EvidenceChart evidence={detection.evidence} unit={unit} />}
+      {detection.evidence.length > 1 && (
+        <Suspense fallback={<Skeleton height={190} />}>
+          <EvidenceChart evidence={detection.evidence} unit={unit} />
+        </Suspense>
+      )}
 
       <dl className="facts">
         <dt>Why it was flagged</dt>
