@@ -10,5 +10,6 @@ USER_NAME = "Demo analyst"
 TENANT_ID = uuid5(NAMESPACE_URL, "https://api-guardian.dev/demo/tenant")
 SERVICE_ID = uuid5(NAMESPACE_URL, "https://api-guardian.dev/demo/service")
 LIVE_SERVICE_ID = uuid5(NAMESPACE_URL, "https://api-guardian.dev/demo/live-service")
+PARTNER_SERVICE_ID = uuid5(NAMESPACE_URL, "https://api-guardian.dev/demo/partner-service")
 POSITION_KEY = "ag:demo:generated_until"
 LOCK = "demo"
