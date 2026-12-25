@@ -11,7 +11,7 @@ Figures from GitHub Actions, 25 December 2026. Every push runs all of these agai
 | Dashboard, components and logic | 52 | All pass |
 | Browser, whole application | 4 | All pass |
 
-Backend coverage: **97% of lines and branches together**. The pipeline also runs all detectors on simulated traffic and fails when one becomes less accurate, see the [evaluation](../evaluation.md).
+Backend coverage: **97% of lines**. The pipeline also runs all detectors on simulated traffic and fails when one becomes less accurate, see the [evaluation](../evaluation.md).
 
 ## What must never go wrong
 
