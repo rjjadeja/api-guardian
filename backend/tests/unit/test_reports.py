@@ -110,6 +110,17 @@ class TestTemplate:
         assert check_report(report.model_dump(), items) == report
         assert all(is_neutral(text) for text in report_texts(report))
 
+    def test_earlier_traffic_is_not_blamed_when_it_was_over(self) -> None:
+        busy = detection(D.TRAFFIC_SPIKE, metric="requests_5m", unit="count", observed_value=194,
+                         endpoint_id=3, expected_high=23, onset_at=END - timedelta(minutes=20),
+                         ended_at=END - timedelta(minutes=10))  # fmt: skip
+        items = evidence([busy, *outage()])
+        report = template_report(items)
+        assert not [cause for cause in report.likely_causes if cause.cause.startswith("Load above")]
+        assert f"starting at {END - timedelta(minutes=20):%H:%M} UTC" in report.summary
+        times = [statement.text[:5] for statement in report.what_happened]
+        assert times == sorted(times)
+
     def test_long_names_are_shortened(self) -> None:
         def long_label(endpoint_id: int) -> str:
             return "GET /" + "a" * 199

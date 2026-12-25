@@ -104,7 +104,8 @@ def _degradation_rules(evidence: Sequence[ReportEvidence]) -> Iterator[Rule]:
         None,
     )
     rising = traffic if traffic is not None and "rose" in traffic.text else None
-    source = rising or (spike if spike is not None and spike.at <= first.at else None)
+    calm = traffic is not None and not traffic_changed
+    source = rising or (spike if spike is not None and spike.at <= first.at and not calm else None)
     if source is not None:
         yield Rule(
             "Load above the usual level exhausted capacity",
@@ -161,7 +162,8 @@ def template_report(evidence: Sequence[ReportEvidence]) -> ReportContent:
     ]
     subjects = list(dict.fromkeys(item.subject for item in observed))
     summary = f"{len(observed)} unusual pattern{'s' if len(observed) > 1 else ''} {REVIEW}, "
-    summary += f"starting at {evidence[0].at:%H:%M} UTC and affecting {', '.join(subjects[:3])}"
+    started = min(item.at for item in evidence)
+    summary += f"starting at {started:%H:%M} UTC and affecting {', '.join(subjects[:3])}"
     summary += f" and {len(subjects) - 3} more." if len(subjects) > 3 else "."
     if first is not None:
         summary += f" {first.subject} was the first endpoint to degrade."
@@ -182,7 +184,7 @@ def template_report(evidence: Sequence[ReportEvidence]) -> ReportContent:
         summary=_shorten(summary, 600),
         what_happened=[
             ReportStatement(text=_shorten(f"{item.at:%H:%M} UTC: {item.text}", 400), evidence_ids=[item.id])
-            for item in happened[:6]
+            for item in sorted(happened[:6], key=lambda item: item.at)
         ],
         evidence_shows=[
             ReportStatement(text=_shorten(item.text, 400), evidence_ids=[item.id]) for item in observed[:6]
