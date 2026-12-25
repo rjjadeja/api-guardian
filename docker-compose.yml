@@ -1,4 +1,5 @@
-# Local setup with every component in its own container. Copy .env.example to .env first.
+# Local setup with every component in its own container. Works without a .env file.
+# The secrets below are public and only for this purpose. Copy .env.example to .env to change them.
 name: api-guardian
 
 x-backend: &backend
@@ -6,15 +7,15 @@ x-backend: &backend
   image: api-guardian-backend
   restart: unless-stopped
   environment: &environment
-    DATABASE_URL: postgresql+asyncpg://guardian:${POSTGRES_PASSWORD:?copy .env.example to .env}@postgres:5432/guardian
+    DATABASE_URL: postgresql+asyncpg://guardian:${POSTGRES_PASSWORD:-guardian}@postgres:5432/guardian
     REDIS_URL: redis://redis:6379/0
-    JWT_SECRET: ${JWT_SECRET:?see .env.example}
-    APP_ENCRYPTION_KEY: ${APP_ENCRYPTION_KEY:?see .env.example}
+    JWT_SECRET: ${JWT_SECRET:-for-local-development-only-not-a-secret}
+    APP_ENCRYPTION_KEY: ${APP_ENCRYPTION_KEY:-for-local-development-only-not-a-secret}
     CORS_ALLOWED_ORIGINS: http://localhost:5183
     DEMO_MODE: "true"
     DEMO_EMAIL: ${DEMO_EMAIL:-demo@example.com}
-    DEMO_PASSWORD: ${DEMO_PASSWORD:?see .env.example}
-    SIMULATOR_INGEST_KEY: ${SIMULATOR_INGEST_KEY:?see .env.example}
+    DEMO_PASSWORD: ${DEMO_PASSWORD:-demo-api-guardian}
+    SIMULATOR_INGEST_KEY: ${SIMULATOR_INGEST_KEY:-agk_localdemo000_local-development-only-not-a-secret}
     LLM_PROVIDER: ${LLM_PROVIDER:-gemini}
     LLM_API_KEY: ${LLM_API_KEY:-}
     LLM_MODEL: ${LLM_MODEL:-}
@@ -29,7 +30,7 @@ services:
     image: postgres:17-alpine
     environment:
       POSTGRES_USER: guardian
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?copy .env.example to .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-guardian}
       POSTGRES_DB: guardian
     ports: ["127.0.0.1:5443:5432"]
     volumes: ["postgres-data:/var/lib/postgresql/data"]
@@ -87,7 +88,7 @@ services:
     restart: unless-stopped
     environment:
       API_GUARDIAN_URL: http://api:8083
-      API_GUARDIAN_KEY: ${SIMULATOR_INGEST_KEY:?see .env.example}
+      API_GUARDIAN_KEY: ${SIMULATOR_INGEST_KEY:-agk_localdemo000_local-development-only-not-a-secret}
     depends_on:
       api: { condition: service_healthy }
     healthcheck: { disable: true }
@@ -99,7 +100,7 @@ services:
       args:
         VITE_API_URL: http://localhost:8083
         VITE_DEMO_EMAIL: ${DEMO_EMAIL:-demo@example.com}
-        VITE_DEMO_PASSWORD: ${DEMO_PASSWORD:?see .env.example}
+        VITE_DEMO_PASSWORD: ${DEMO_PASSWORD:-demo-api-guardian}
     ports: ["127.0.0.1:5183:8080"]
     restart: unless-stopped
     mem_limit: 64m
