@@ -87,4 +87,5 @@ def test_responses_are_unchanged_and_not_delayed(collector: Collector, mode: str
                 answer, elapsed = fetch(port, path)
                 assert answer == expected[path]
                 assert elapsed < 1, "far below the 3 s timeout and the 30 s delay"
-        assert stats()["captured"] == 60
+        # A request is counted just after its last byte was sent.
+        eventually(lambda: stats()["captured"] == 60)
