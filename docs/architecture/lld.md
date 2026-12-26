@@ -850,6 +850,6 @@ React with TypeScript and Vite, TanStack Query, React Router, Recharts. API type
 | S-12 | `/settings` | tenant and users |
 
 - Every screen has loading, empty and error states. A service without events shows "Waiting for data" with a link to S-09.
-- The first request after a pause may take about a minute on free hosting. If `/health` has not answered after 3 seconds the app shows "Waking the server" and retries every 5 seconds for up to 2 minutes.
+- The first request after a pause may take about a minute on free hosting. If `/health` has not answered after 3 seconds the app shows "Waking the server" and retries every 5 seconds for up to 5 minutes.
 - Stream messages update the TanStack Query cache; `reset` invalidates all queries of the service.
 - Severity is always shown with text and an icon, not only colour. Times are local with the UTC value in a tooltip.

@@ -36,10 +36,12 @@ it('explains the wait on a cold start and continues on its own', async () => {
   expect(screen.getByText('dashboard')).toBeInTheDocument();
 });
 
-it('stops after two minutes and offers another try', async () => {
+it('stops after five minutes and offers another try', async () => {
   fetchMock.mockResolvedValue(new Response(null, { status: 503 }));
   open();
-  await pass(130_000);
+  await pass(200_000);
+  expect(screen.getByRole('status')).toHaveTextContent('longer than usual');
+  await pass(110_000);
   expect(screen.getByRole('alert')).toHaveTextContent('The server did not start');
   fetchMock.mockResolvedValue(new Response('{}'));
   fireEvent.click(screen.getByRole('button', { name: 'Try again' }));

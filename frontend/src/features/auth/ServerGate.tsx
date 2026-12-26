@@ -8,7 +8,11 @@ type Phase = 'checking' | 'waking' | 'ready' | 'failed';
 
 const PATIENCE_MS = 3000;
 const RETRY_MS = 5000;
-const GIVE_UP_MS = 120_000;
+/** One check may take this long, because the host holds a request while the server starts. */
+const CHECK_MS = 60_000;
+/** Most starts take about a minute. Now and then the host needs several tries. */
+const GIVE_UP_MS = 300_000;
+const USUAL_SECONDS = 90;
 
 async function isAwake(signal: AbortSignal): Promise<boolean> {
   try {
@@ -32,7 +36,7 @@ export function ServerGate({ children }: { children: ReactNode }) {
 
     const check = async () => {
       const awake = await isAwake(
-        AbortSignal.any([controller.signal, AbortSignal.timeout(GIVE_UP_MS)]),
+        AbortSignal.any([controller.signal, AbortSignal.timeout(CHECK_MS)]),
       );
       if (controller.signal.aborted) return;
       if (awake) {
@@ -68,11 +72,12 @@ export function ServerGate({ children }: { children: ReactNode }) {
           <ServerCog size={26} strokeWidth={1.5} aria-hidden />
           <h1>Waking the server</h1>
           <p className="muted">
-            The server sleeps when nobody is using it. Starting takes about a minute, and this page
-            continues on its own.
+            {seconds < USUAL_SECONDS
+              ? 'The server sleeps when nobody is using it. Starting takes about a minute, and this page continues on its own.'
+              : 'It takes longer than usual today. Please leave this page open, it continues on its own.'}
           </p>
           <div className="gate__bar">
-            <span style={{ width: `${Math.min(95, (seconds / 60) * 100)}%` }} />
+            <span style={{ width: `${Math.min(95, (seconds / USUAL_SECONDS) * 100)}%` }} />
           </div>
           <p className="muted small num" aria-hidden>
             {seconds} s
@@ -83,7 +88,7 @@ export function ServerGate({ children }: { children: ReactNode }) {
         <div className="gate__box" role="alert">
           <CircleAlert size={26} strokeWidth={1.5} aria-hidden />
           <h1>The server did not start</h1>
-          <p className="muted">It has not answered for two minutes. Please try again later.</p>
+          <p className="muted">It has not answered for five minutes. Please try again later.</p>
           <Button
             variant="primary"
             onClick={() => {
